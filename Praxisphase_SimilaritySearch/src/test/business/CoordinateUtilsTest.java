@@ -1,0 +1,66 @@
+package test.business;
+
+import business.CoordUtils;
+import business.Element;
+
+public class CoordinateUtilsTest {
+	
+	static void boundingBoxHorizontalAccuracyTest(int step) {
+		double lat;
+		double lon = 7.0;
+		for (int i = 0; i < 90; i += step) {
+			lat = (double) i;
+			
+			double[] bbDeg = CoordUtils.getBoundingBoxDeg(lat, lon, 1.0);
+			double[] bbM = CoordUtils.getBoundingBoxMeters(lat, lon,
+					CoordUtils.distanceInMeters(lat, lon, lat, lon + 1.0));
+			
+			System.out.println("Lat: " + lat
+					+ "\n\tbbDeg: " + CoordUtils.distanceInMeters(lat, lon, bbDeg[3], lon + 1.0)
+					+ "\n\t  bbM: " + CoordUtils.distanceInMeters(lat, lon, bbM[3], lon + 1.0)
+					+ "\n\t  err: " + CoordUtils.format(Math.abs(bbDeg[3] - bbM[3]), 6)
+					);
+		}
+	}
+	
+	static void boundingBoxVerticalAccuracyTest(int step) {
+		double lat = 0;
+		double lon = 0;
+		for (int i = 0; i < 90; i += step) {
+			lat = (double) i;
+			
+			double[] bbDeg = CoordUtils.getBoundingBoxDeg(lat, lon, 1.0);
+			double[] bbM = CoordUtils.getBoundingBoxMeters(lat, lon,
+					CoordUtils.distanceInMeters(lat, lon, lat + 1.0, lon));
+			
+			System.out.println("Lat: " + lat
+					+ "\n\tbbDeg: " + CoordUtils.distanceInMeters(lat, lon, lat, bbDeg[2])
+					+ "\n\t  bbM: " + CoordUtils.distanceInMeters(lat, lon, lat, bbM[2])
+					+ "\n\t  err: " + CoordUtils.format(Math.abs(bbDeg[2] - bbM[2]), 6)
+					);
+		}
+	}
+	
+	static void distanceToMetersAccuracy() {
+		double trueCircumference = 2 * Math.PI * CoordUtils.EARTH_RADIUS_METERS;
+		
+		double equator = CoordUtils.distanceInMeters(0, 0, 0, 1.0) * 360.0;
+		System.out.println("Equator (360 steps): " + CoordUtils.format(equator, 2)
+				+ "\n\ttruth: " + CoordUtils.format(trueCircumference, 2)
+				+ "\n\t  err: " + CoordUtils.format(Math.abs(trueCircumference - equator), 2)
+				);
+		
+		equator = CoordUtils.distanceInMeters(0, 0.0, 0, -180.0) * 2.0;
+		System.out.println("Equator (2 steps): " + CoordUtils.format(equator, 2)
+				+ "\n\ttruth: " + CoordUtils.format(trueCircumference, 2)
+				+ "\n\t  err: " + CoordUtils.format(Math.abs(trueCircumference - equator), 2)
+				);
+	}
+
+	public static void main(String[] args) {
+		boundingBoxHorizontalAccuracyTest(15);
+		boundingBoxVerticalAccuracyTest(15);
+		distanceToMetersAccuracy();
+		// System.out.println(Element.Type.way);
+	}
+}
