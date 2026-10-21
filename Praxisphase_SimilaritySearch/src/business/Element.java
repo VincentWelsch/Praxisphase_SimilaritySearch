@@ -5,7 +5,7 @@ public class Element {
 	public enum Type { node, way, relation, nwr; }
 	public enum Area { geocode, bbox }
 	
-	class Tag {
+	static class Tag {
 		protected String key;
 		protected String value = null;
 		

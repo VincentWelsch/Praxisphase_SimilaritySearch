@@ -5,7 +5,7 @@ import business.Element;
 
 public class CoordinateUtilsTest {
 	
-	static void boundingBoxHorizontalAccuracyTest(int step) {
+	private static void boundingBoxHorizontalAccuracyTest(int step) {
 		double lat;
 		double lon = 7.0;
 		for (int i = 0; i < 90; i += step) {
@@ -23,7 +23,7 @@ public class CoordinateUtilsTest {
 		}
 	}
 	
-	static void boundingBoxVerticalAccuracyTest(int step) {
+	private static void boundingBoxVerticalAccuracyTest(int step) {
 		double lat = 0;
 		double lon = 0;
 		for (int i = 0; i < 90; i += step) {
@@ -41,7 +41,7 @@ public class CoordinateUtilsTest {
 		}
 	}
 	
-	static void distanceToMetersAccuracy() {
+	private static void distanceToMetersAccuracyTest() {
 		double trueCircumference = 2 * Math.PI * CoordUtils.EARTH_RADIUS_METERS;
 		
 		double equator = CoordUtils.distanceInMeters(0, 0, 0, 1.0) * 360.0;
@@ -58,9 +58,11 @@ public class CoordinateUtilsTest {
 	}
 
 	public static void main(String[] args) {
+		System.out.println("--- boundingBoxHorizontalAccuracyTest() ---");
 		boundingBoxHorizontalAccuracyTest(15);
+		System.out.println("--- boundingBoxVerticalAccuracyTest() ---");
 		boundingBoxVerticalAccuracyTest(15);
-		distanceToMetersAccuracy();
-		// System.out.println(Element.Type.way);
+		System.out.println("--- distanceToMetersAccuracyTest() ---");
+		distanceToMetersAccuracyTest();
 	}
 }
