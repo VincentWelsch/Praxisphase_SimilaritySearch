@@ -35,17 +35,31 @@ public class CoordUtils {
     public static void validate(double latitude, double longitude) {
     	if (!isValid(latitude, longitude)) {
         	throw new IllegalArgumentException("Invalid coordinates: "
-        			+ "latitude=" + latitude
-                    + ", longitude=" + longitude
-            		);
+        			+ format(latitude, longitude, true, ", ", 6));
         }
     }
     
     public static double normalizeLongitude(double longitude) {
     	if (!Double.isFinite(longitude))
     		throw new IllegalArgumentException("Illegal longitude: "
-    				+ longitude);
+    				+ format(longitude, 6));
     	return ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
+    }
+    
+    /** Calculates the difference of two longitudes.
+     * Respects the jump from 179° to -180°.
+     * 
+     * @param lon0 is lesser
+     * @param lon1 is greater
+     * @return
+     */
+    public static double deltaLongitude(
+    		double lon0, double lon1) {
+    	if (lon0 > lon1) throw new IllegalArgumentException(
+    			"lon1 must be greater than lon0 or equal");
+    	double directLon = lon1 - lon0;
+		double lonOverNeg180 = (180 - lon1) + (180 - Math.abs(lon0));
+		return Math.min(directLon, lonOverNeg180);
     }
     
     /** Checks if bounding box has valid coordinates.
@@ -127,9 +141,9 @@ public class CoordUtils {
     	boundingBox[0] = Math.clamp(latitude - deltaLat, MIN_LATITUDE, MAX_LATITUDE);
     	boundingBox[2] = Math.clamp(latitude + deltaLat, MIN_LATITUDE, MAX_LATITUDE);
     	// West & east
-    	double deltaLong = inradius / (111_412.84 * Math.cos(Math.toRadians(latitude)));
-    	boundingBox[1] = normalizeLongitude(longitude - deltaLong);
-    	boundingBox[3] = normalizeLongitude(longitude + deltaLong);
+    	double deltaLon = inradius / (111_412.84 * Math.cos(Math.toRadians(latitude)));
+    	boundingBox[1] = normalizeLongitude(longitude - deltaLon);
+    	boundingBox[3] = normalizeLongitude(longitude + deltaLon);
     	
     	return boundingBox;
     }

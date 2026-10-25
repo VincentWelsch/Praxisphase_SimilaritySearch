@@ -1,5 +1,8 @@
 package business;
 
+/** Used for Overpass requests.
+ * 
+ */
 public class Element {
 	// Inner classes
 	public enum Type { node, way, relation, nwr; }

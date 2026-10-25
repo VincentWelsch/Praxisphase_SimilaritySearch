@@ -55,8 +55,12 @@ public class OverpassRequestTest {
 		// https://github.com/b1tw153/Overpass-API/blob/main/README.md
 	}
 	
+	private static void queryAreaBBoxTest() {
+		OverpassRequest.queryAreaBBox(new String[] {"Solingen"}, 30);
+	}
+	
 	public static void main(String[] args) {
-		System.out.println("--- formatSearchAreaTest() ---");
+		/*System.out.println("--- formatSearchAreaTest() ---");
 		formatSearchAreaTest();
 		System.out.println("--- formatElementsTest() ---");
 		formatElementsTest();
@@ -64,5 +68,7 @@ public class OverpassRequestTest {
 		buildQueryTest();
 		System.out.println("--- sendRequestTest() ---");
 		// sendRequestTest();
+		*/
+		queryAreaBBoxTest();
 	}
 }

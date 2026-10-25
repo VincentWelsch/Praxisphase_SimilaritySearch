@@ -10,13 +10,20 @@ import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
+import business.Element.Area;
+import business.Element.Type;
+import business.OverpassParser.ParsedPoints;
+import business.OverpassParser.Point;
+
 public class OverpassRequest {
-	public enum OutType { body, geom, json; }
+	public enum OutType { bb, body, geom, json; }
+	public enum ResponseUsage { store, bbox; }
 	
-	final String URL = "https://overpass-api.de/api/interpreter";
+	final public static String URL = "https://localhost:12345/api/interpreter";
 	private double[] boundingBox = null;
 	private ArrayList<String> searchArea = new ArrayList<String>();
 	private ArrayList<Element> elements = new ArrayList<Element>();
@@ -205,7 +212,7 @@ public class OverpassRequest {
 		return query;
 	}
 	
-	public void sendRequest(int timeout) {
+	public CompletableFuture<HttpResponse<String>> sendRequest(int timeout) {
 		String query = buildQuery(OutType.json, timeout);
 		// Credit: https://www.baeldung.com/java-httpclient-post
 		HttpClient client = HttpClient.newHttpClient();
@@ -216,22 +223,70 @@ public class OverpassRequest {
 				.timeout(Duration.ofSeconds(timeout))
 				.build();
 		
+		CompletableFuture<HttpResponse<String>> future = client.sendAsync(
+				request, HttpResponse.BodyHandlers.ofString());
+		return future;
+	}
+	
+	/** Gets the bounding box containing the given areas.
+	 * Primarily used to find limits for a grid.
+	 * Queries ways with tags "highway" and "building=yes".
+	 * 
+	 * @param areas
+	 * @param timeout
+	 * @return bounding box
+	 * @throws IOException 
+	 */
+	static public double[] queryAreaBBox(String area, int timeout)
+			throws IOException {
+		OverpassRequest request = new OverpassRequest();
+		request.addSearchArea(area);
+		request.addElement(Type.way, Area.geocode, "highway");
+		request.addElement(Type.way, Area.geocode, "building", "yes");
+		
+		// Extract points with coords
+		ParsedPoints pp = (ParsedPoints) handleResponse(
+				request.sendRequest(timeout),
+				ResponseUsage.bbox);
+		List<Point> points = pp.points();
+		
+		// Determine min/max for lat/lon
+		double[] bbox = {
+				Double.NEGATIVE_INFINITY, // South
+				Double.NEGATIVE_INFINITY, // West
+				Double.POSITIVE_INFINITY, // North
+				Double.POSITIVE_INFINITY, // East
+				};
+		for (Point point: points) {
+			bbox[0] = Math.min(bbox[0], point.lat()); // South
+			bbox[1] = Math.min(bbox[1], point.lon()); // West
+			bbox[2] = Math.max(bbox[2], point.lat()); // North
+			bbox[3] = Math.max(bbox[3], point.lon()); // East
+		}
+		
+		return null;
+	}
+	
+	public static Object handleResponse(
+			CompletableFuture<HttpResponse<String>> future,
+			ResponseUsage usage) throws IOException {
+		HttpResponse<String> response;
 		try {
-			CompletableFuture<HttpResponse<String>> future = client.sendAsync(
-					request, HttpResponse.BodyHandlers.ofString());
-			HttpResponse<String> response = future.get();
-			handleResponse(response);
+			response = future.get();
 		} catch (ExecutionException | InterruptedException e) {
 			// TODO: Notify via GUI
 			e.printStackTrace();
+			return null;
 		}
-	}
-	
-	private void handleResponse(HttpResponse<String> response) {
-		// TODO
-		// if (response.statusCode() == 200)
-		System.out.println(response.body());
-		return;
+		
+		// TODO: if (response.statusCode() == 200)...
+		switch (usage) {
+		case bbox: // Get bbox containing all points
+			return OverpassParser.parsePoints(response.body());
+		default:
+			break;
+		}
+		return null;
 	}
 	
 	public OverpassRequest() {}
