@@ -3,11 +3,13 @@ package business;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpClient.Builder;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +25,7 @@ public class OverpassRequest {
 	public enum OutType { bb, body, geom, json; }
 	public enum ResponseUsage { store, bbox; }
 	
-	final public static String URL = "https://localhost:12345/api/interpreter";
+	final public static String URL = "http://localhost:12345/api/interpreter";
 	private double[] boundingBox = null;
 	private ArrayList<String> searchArea = new ArrayList<String>();
 	private ArrayList<Element> elements = new ArrayList<Element>();
@@ -57,15 +59,9 @@ public class OverpassRequest {
 	 * @return formatted String or null if boundingBox is invalid
 	 */
 	public String formatBoundingBox() {
-		if (!hasValidBoundingBox()) return null;
-		String line = "(";
-		
-		for (int i = 0; i < boundingBox.length; i++) {
-			if (i != 0) line += ", ";
-			line += CoordUtils.format(boundingBox[i], 6);
-		}
-		
-		return line + ")";
+		CoordUtils.validateBoundingBox(boundingBox);
+		String line = CoordUtils.formatBoundingBox(boundingBox);
+		return line.replace('[', '(').replace(']', ')');
 	}
 	
 	public void addSearchArea(String s) {
@@ -80,19 +76,22 @@ public class OverpassRequest {
 		return copy;
 	}
 	
-	/** Formats searchArea for use in an overpass request.
+	/** Formats searchArea for use in an Overpass request.
 	 * 
 	 * @return formatted String or empty String if searchArea is empty
 	 */
 	public String formatSearchArea() {
 		if (searchArea.isEmpty()) return "";
 		
-		String areas = searchArea.get(0);
-		for (int i = 1; i < searchArea.size(); i++)
-			areas += ", " + searchArea.get(i);
+		String lines = "(\n";
+		String line = "  area[\"name\"=\"%s\"]"
+				+ "[boundary=administrative]"
+				+ "->.searchArea;\n";
 		
-		// Example: {{geocodeArea:Bochum, Nordrhein-Westfalen}}->.searchArea;
-		return String.format("{{geocodeArea:%s}}->.searchArea;\n", areas);
+		for (String area: searchArea)
+			lines += String.format(line, area);
+		lines += ");\n";
+		return lines;
 	}
 	
 	
@@ -142,30 +141,25 @@ public class OverpassRequest {
 	}
 	
 	/** Formats elements for use in aa Overpass request
-	 * 
+	 * Example:
+	 * (
+	 *   way["highway"](area.searchArea);
+	 * );
 	 * @return formatted String
 	 */
 	public String formatElements() {
-		// way["highway"](area.searchArea);
-		String lines = "";
+		String lines = "(\n";
 		String line;
-		
-		// Can contain one element of Element.Type
-		// Combinations are surrounded by "(" and ");"
-		if (elements.size() > 1) lines += "(\n";
 		
 		for (Element e: elements) {
 			// Element
-			line = "";
-			if (elements.size() > 1) line += "  ";
-			line += e.type;
+			line = "  " + e.type;
 			
 			// Tags (each in their own [])
 			// Allowed: key | "key" | key=value | "key"="value"
 			for (Element.Tag tag: e.tags) line += "[" + tag.toString() + "]";
 			
 			// Area
-			String fBbox = formatBoundingBox();
 			switch(e.area) {
 				case geocode:
 					if (searchArea.isEmpty())
@@ -174,24 +168,22 @@ public class OverpassRequest {
 					line += "(area.searchArea)";
 					break;
 				case bbox:
-					if (!hasValidBoundingBox())
+					if (!hasValidBoundingBox())						
 						throw new IllegalArgumentException("Element cound not be added: "
 								+ "Invalid bounding box (used 'bbox' as area)");
-					line += fBbox;
-					// Example: "(51.0, 7.0, 52.0, 8.0)"
+					line += formatBoundingBox(); // Example: "(51.0, 7.0, 52.0, 8.0)"
 					break;
 			}
-			
 			lines += line + ";\n";
 		}
 		
-		if (elements.size() > 1) lines += ");\n";
+		lines += ");\n";
 		return lines;
 	}
 	
 	
 	// Requests methods
-	public String buildQuery(OutType out, int timeout) {
+	public String buildQuery(int timeout) {
 		// Test
 		/* addElement(Element.Type.way, Element.Area.bbox, "highway");
 		addElement(Element.Type.way, Element.Area.bbox, "building");
@@ -200,26 +192,25 @@ public class OverpassRequest {
 					"Failed to build request: Timeout must be in range [0:900]");
 		
 		// Build query
-		String query = String.format("[out:%s][timeout:%d];\n", out, timeout);
+		String query = String.format("[out:%s][timeout:%d];\n", OutType.json, timeout);
 		query += formatSearchArea() + formatElements();
-		query += "out body;\n"; // Include attributes and meta tags
+		query += "out geom;";
+		/*query += "out body;\n"; // Include attributes and meta tags
 		query += ">;\n"; // Search recursively for nodes making up objects
 		query += "out skel qt;\n"; // Only get coordinates of those nodes, sort geographically
-		
-		// Send request
-		// TODO
+		*/
 		
 		return query;
 	}
 	
-	public CompletableFuture<HttpResponse<String>> sendRequest(int timeout) {
-		String query = buildQuery(OutType.json, timeout);
+	public static CompletableFuture<HttpResponse<String>> sendRequest(String query, int timeout) {
 		// Credit: https://www.baeldung.com/java-httpclient-post
 		HttpClient client = HttpClient.newHttpClient();
 		HttpRequest request = HttpRequest.newBuilder()
 				.uri(URI.create(URL))
 				.header("Content-Type", "application/x-www-form-urlencoded")
-				.POST(BodyPublishers.ofString(query))
+				.POST(BodyPublishers.ofString("data="
+						+ URLEncoder.encode(query, StandardCharsets.UTF_8)))
 				.timeout(Duration.ofSeconds(timeout))
 				.build();
 		
@@ -237,25 +228,29 @@ public class OverpassRequest {
 	 * @return bounding box
 	 * @throws IOException 
 	 */
-	static public double[] queryAreaBBox(String area, int timeout)
+	static public double[] queryAreaBBox(String[] searchArea, int timeout)
 			throws IOException {
 		OverpassRequest request = new OverpassRequest();
-		request.addSearchArea(area);
-		request.addElement(Type.way, Area.geocode, "highway");
-		request.addElement(Type.way, Area.geocode, "building", "yes");
+		for (String area: searchArea) request.addSearchArea(area);
+		request.addElement(Type.way, Area.geocode, "highway", "residential");
+		// request.addElement(Type.way, Area.geocode, "building", "yes");
 		
 		// Extract points with coords
 		ParsedPoints pp = (ParsedPoints) handleResponse(
-				request.sendRequest(timeout),
+				sendRequest(request.buildQuery(timeout), timeout),
 				ResponseUsage.bbox);
+		if (pp == null)
+			throw new IOException("Failed to query area bounding box"
+					+ ": Empty response.");
 		List<Point> points = pp.points();
+		System.out.println("Points: " + points.size()); // DEBUG
 		
 		// Determine min/max for lat/lon
 		double[] bbox = {
-				Double.NEGATIVE_INFINITY, // South
-				Double.NEGATIVE_INFINITY, // West
-				Double.POSITIVE_INFINITY, // North
-				Double.POSITIVE_INFINITY, // East
+				points.get(0).lat(), // South
+				points.get(0).lon(), // West
+				points.get(0).lat(), // North
+				points.get(0).lon(), // East
 				};
 		for (Point point: points) {
 			bbox[0] = Math.min(bbox[0], point.lat()); // South
@@ -264,7 +259,7 @@ public class OverpassRequest {
 			bbox[3] = Math.max(bbox[3], point.lon()); // East
 		}
 		
-		return null;
+		return bbox;
 	}
 	
 	public static Object handleResponse(
@@ -279,7 +274,8 @@ public class OverpassRequest {
 			return null;
 		}
 		
-		// TODO: if (response.statusCode() == 200)...
+		// System.out.println(response.body()); // DEBUG
+		if (response.statusCode() != 200) return null;
 		switch (usage) {
 		case bbox: // Get bbox containing all points
 			return OverpassParser.parsePoints(response.body());

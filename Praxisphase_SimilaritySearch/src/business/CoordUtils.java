@@ -235,4 +235,10 @@ public class CoordUtils {
     public static String format(double latitude, double longitude) {
     	return format(latitude, longitude, false, ", ", 6);
     }
+    
+    public static String formatBoundingBox(double[] bbox) {
+    	validateBoundingBox(bbox);
+    	return "[" + format(bbox[0], bbox[1])
+    			+ ", " + format(bbox[2], bbox[3]) + "]";
+    }
 }
