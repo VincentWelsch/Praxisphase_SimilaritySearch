@@ -3,6 +3,24 @@ package business;
 import java.util.Objects;
 
 public class CoordUtils {
+	public enum Unit { deg, rad, meter }
+	public enum CD { // CardinalDirection
+		s("south", MIN_LATITUDE, MAX_LATITUDE),
+		w("west", MIN_LONGITUDE, MAX_LONGITUDE),
+		n("north", MIN_LATITUDE, MAX_LATITUDE),
+		e("east", MIN_LONGITUDE, MAX_LONGITUDE);
+		
+		private String desc;
+		private double min;
+		private double max;
+		
+		CD(String desc, double min, double max) {
+			this.desc = desc;
+			this.min = min;
+			this.max = max;
+		};
+	}
+	
 	// WGS84 coordinates (EPSG:4326)
 	public static final double MIN_LATITUDE = -90.0;
 	public static final double MAX_LATITUDE = 90.0;
@@ -10,6 +28,18 @@ public class CoordUtils {
     public static final double MAX_LONGITUDE = 180.0;
     
     public static final double EARTH_RADIUS_METERS = 6_371_000.0;
+    
+    // Validation
+    public static boolean isValid(double num, CD cd) {
+    	return Double.isFinite(num) && num >= cd.min && num <= cd.max;
+    }
+    
+    public static void validate(double num, CD cd) {
+    	if (!isValid(num, cd)) {
+        	throw new IllegalArgumentException(
+        			"Invalid " + cd.desc + ": " + num);
+        }
+    }
     
     /** Checks if point has valid coordinates
      * 
@@ -37,29 +67,6 @@ public class CoordUtils {
         	throw new IllegalArgumentException("Invalid coordinates: "
         			+ format(latitude, longitude, true, ", ", 6));
         }
-    }
-    
-    public static double normalizeLongitude(double longitude) {
-    	if (!Double.isFinite(longitude))
-    		throw new IllegalArgumentException("Illegal longitude: "
-    				+ format(longitude, 6));
-    	return ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
-    }
-    
-    /** Calculates the difference of two longitudes.
-     * Respects the jump from 179° to -180°.
-     * 
-     * @param lon0 is lesser
-     * @param lon1 is greater
-     * @return
-     */
-    public static double deltaLongitude(
-    		double lon0, double lon1) {
-    	if (lon0 > lon1) throw new IllegalArgumentException(
-    			"lon1 must be greater than lon0 or equal");
-    	double directLon = lon1 - lon0;
-		double lonOverNeg180 = (180 - lon1) + (180 - Math.abs(lon0));
-		return Math.min(directLon, lonOverNeg180);
     }
     
     /** Checks if bounding box has valid coordinates.
@@ -97,6 +104,7 @@ public class CoordUtils {
         }
     }
     
+    // Utility
     /** Gets a bounding box around a point.
      * 
      * @param latitude
@@ -133,11 +141,14 @@ public class CoordUtils {
     	if (Math.abs(latitude) > 89.9)
     		throw new IllegalArgumentException(
     				"Invalid bounding box: Conversion is undefined at the poles");
+    	if (inradius == 0)
+    		throw new IllegalArgumentException(
+    				"Invalid inradius: Inradius can not be 0");
     	
     	double[] boundingBox = new double[] {0.0, 0.0, 0.0, 0.0};
     	
     	// South & north
-    	double deltaLat = inradius / 111_132.92;
+    	double deltaLat = Math.abs(metersToLat(inradius));
     	boundingBox[0] = Math.clamp(latitude - deltaLat, MIN_LATITUDE, MAX_LATITUDE);
     	boundingBox[2] = Math.clamp(latitude + deltaLat, MIN_LATITUDE, MAX_LATITUDE);
     	// West & east
@@ -148,20 +159,74 @@ public class CoordUtils {
     	return boundingBox;
     }
     
+    public static double metersToLat(double meters) {
+    	return meters / 111_132.92;
+    }
+    
+    public static double metersToLon(double meters, double latitude) {
+    	return meters / (111_412.84 * Math.cos(Math.toRadians(latitude)));
+    }
+    
+    public static double normalizeLongitude(double longitude) {
+    	if (!Double.isFinite(longitude))
+    		throw new IllegalArgumentException("Illegal longitude: "
+    				+ format(longitude, 6));
+    	return ((longitude + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
+    }
+    
+    /** Calculates the difference of two longitudes.
+     * Respects the jump from 179° to -180°.
+     * 
+     * @param lon0 is lesser
+     * @param lon1 is greater
+     * @return
+     */
+    public static double deltaLongitude(
+    		double lon0, double lon1) {
+    	if (lon0 > lon1) throw new IllegalArgumentException(
+    			"lon1 must be greater than lon0 or equal");
+    	double directLon = lon1 - lon0;
+		double lonOverNeg180 = (180 - lon1) + (180 - Math.abs(lon0));
+		return Math.min(directLon, lonOverNeg180);
+    }
+    
     /** Checks if point is within a valid bounding box.
      * 
      * @param latitude
      * @param longitude
+     * @param inclusive true if a point on north/east bounds should count
      * @param boundingBox as {south, west, north, east}
      * @return true if point is valid and within bounds
      */
     public static boolean isWithinBounds(
-    		double latitude,
-    		double longitude,
-    		double[] boundingBox) {
-    	return isValid(latitude, longitude)
-    			&& isValidBoundingBox(boundingBox);
+    		double latitude, double longitude,
+    		boolean inclusive, double[] boundingBox) {
+    	validate(latitude, longitude);
+    	validateBoundingBox(boundingBox);
+    	if (latitude >= boundingBox[0]
+				&& (latitude < boundingBox[2]
+						|| (inclusive && latitude == boundingBox[2]))
+				&& longitude >= boundingBox[1]
+				&& (longitude < boundingBox[3]
+						|| (inclusive && longitude == boundingBox[3])))
+			return true;
+		return false;
     }
+    
+    public static double[] getCenter(BoundingBox bbox) {
+    	if (!bbox.isValid())
+			throw new IllegalArgumentException("Failed to get center: "
+					+ "Invalid bounding box");
+		double centerLat = bbox.getS() + (bbox.getN() - bbox.getS()) / 2;
+		double centerLon = 
+				CoordUtils.normalizeLongitude(bbox.getW() + CoordUtils
+						.deltaLongitude(bbox.getW(), bbox.getE()) / 2);
+		if (!CoordUtils.isValid(centerLat, centerLon))
+			throw new IllegalArgumentException("Failed to get center: "
+					+ "Invalid center point");
+		
+		return new double[] {centerLat, centerLon};
+	}
     
     /** Calculates the distance between two points in
      * meters using the Haversine formula
@@ -198,6 +263,7 @@ public class CoordUtils {
         return EARTH_RADIUS_METERS * c;
     }
     
+    // Formatting
     /** Formats any double with given decimal places
      * 
      * @param number
@@ -205,6 +271,7 @@ public class CoordUtils {
      * @return formatted String
      */
     public static String format(double number, int decimal) {
+    	if (!Double.isFinite(number)) return "NaN";
     	return String.format(java.util.Locale.ROOT,
     			"%." + Math.clamp(decimal, 0, 16) + "f", number
     			);
@@ -224,7 +291,8 @@ public class CoordUtils {
     public static String format(
     		double latitude, double longitude,
     		boolean named, String sep, int decimal) {
-    	validate(latitude, longitude);
+    	if (!Double.isFinite(latitude) && !Double.isFinite(longitude))
+    		return "NaN";
     	
     	if (!named)
     		return format(latitude, 6) + sep + format(longitude, 6);

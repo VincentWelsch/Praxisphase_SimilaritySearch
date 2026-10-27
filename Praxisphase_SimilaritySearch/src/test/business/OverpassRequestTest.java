@@ -75,9 +75,9 @@ public class OverpassRequestTest {
 		// String[] searchArea = {"Solingen", "Nordrhein-Westfalen"};
 		String[] searchArea = {"Solingen"};
 		try {
-			System.out.println(CoordUtils
-					.formatBoundingBox(OverpassRequest
-							.queryAreaBBox(searchArea, 30)));
+			System.out.println(OverpassRequest
+							.queryAreaBBox(searchArea, 30)
+							.format());
 		} catch (IOException e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();

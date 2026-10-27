@@ -1,43 +1,73 @@
 package business;
 
+import business.Object.Node;
+import business.Object.Point;
+
 public class Grid {
 	// Inner class
 	public class Tile{
 		private String id;
-		private double[] bounds;
-		private double[] center;
+		private BoundingBox bounds;
+		private Point center;
 		private double area;
 		
 		public String getID() { return id; }
-		public double[] getBounds() { return bounds.clone(); }
-		public double[] getCenter() { return center; }
+		public BoundingBox getBounds() { return bounds.clone(); }
+		public Point getCenter() { return center; }
 		public double getArea() { return area; }
 		
-		private Tile(String id, double[] bounds) {
-			if (!CoordUtils.isValidBoundingBox(bounds))
+		/**
+		 * @param latitude
+		 * @param longitude
+		 * @param inclusive true if a point on north/east bounds should count
+		 * @return true if point is inside bounds
+		 */
+		public boolean contains(
+				double latitude, double longitude,
+				boolean inclusive) {
+			return bounds.contains(latitude, longitude, inclusive);
+		}
+		/**
+		 * @param point
+		 * @param inclusive true if a point on north/east bounds counts
+		 * @return true if point is inside bounds
+		 */
+		public boolean contains(Point point, boolean inclusive) {
+			return contains(point.lat(), point.lon(), inclusive);
+		}
+		/**
+		 * @param node
+		 * @param inclusive true if a point on north/east bounds counts
+		 * @return true if point is inside bounds
+		 */
+		public boolean contains(Node node, boolean inclusive) {
+			return contains(node.lat(), node.lon(), inclusive);
+		}
+		
+		public String toString() {
+			return id + "\n\tBounds:\t" + bounds.format()
+				+ "\n\tCenter:\t" + CoordUtils.format(
+						center.lat(), center.lon())
+				+ "\n\tArea:\t" + CoordUtils.format(area, 2);
+		}
+		
+		public Tile(String id, BoundingBox bounds) {
+			if (!bounds.isValid())
 				throw new IllegalArgumentException(
-						"Failed to generate tile " + id + ": Invalid bounding box.");
+						"Failed to generate tile " + id
+						+ ": Invalid bounding box");
 			this.id = id;
 			this.bounds = bounds;
 			
-			// Determine center point
-			double centerLat = bounds[0] + (bounds[2] - bounds[0]) / 2;
-			double centerLon =
-					CoordUtils.normalizeLongitude(bounds[1]
-							+ CoordUtils.deltaLongitude(bounds[1], bounds[3]) / 2);
-			if (!CoordUtils.isValid(centerLat, centerLon))
-				throw new IllegalArgumentException(
-						"Failed to generate tile " + id + ": Invalid center point.");
-			
-			this.center = new double[] {centerLat, centerLon};
+			this.center = Point.from(bounds.getCenter());
 			
 			// Determine area
 			double lonMeters = CoordUtils.distanceInMeters(
-					centerLat, bounds[1],
-					centerLat, bounds[3]);
+					center.lat(), bounds.getW(),
+					center.lat(), bounds.getE());
 			double latMeters = CoordUtils.distanceInMeters(
-					bounds[0], centerLon,
-					bounds[2], centerLon);
+					bounds.getS(), center.lon(),
+					bounds.getN(), center.lon());
 			
 			this.area = latMeters * lonMeters;
 		}
@@ -57,23 +87,25 @@ public class Grid {
 	 */
 	public void rasterizeDeg(
 			double tileHeight, double tileWidth,
-			double[] bbox) {
-		CoordUtils.validateBoundingBox(bbox);
+			BoundingBox bbox) {
+		if (!bbox.isValid())
+			throw new IllegalArgumentException(
+					"Failed to generate grid: Invalid bounding box");
 		
-		int rows = (int) ((bbox[2] - bbox[0]) / tileWidth);
+		int rows = (int) ((bbox.getN() - bbox.getS()) / tileWidth);
 		int columns = (int) (
-				CoordUtils.deltaLongitude(bbox[1], bbox[3])
+				CoordUtils.deltaLongitude(bbox.getW(), bbox.getE())
 				/ tileWidth);
 		tiles = new Tile[rows][columns];
 		
 		for (int i = 0; i < rows; i++) {
 			for (int j = 0; j < columns; j++) {
 				String id = "" + i + "_" + j;
-				double[] bounds = new double[4];
-				bounds[0] = bbox[0] + i * tileHeight;
-				bounds[1] = bbox[1] + j * tileWidth;
-				bounds[2] = bounds[0] + tileHeight;
-				bounds[3] = bounds[1] + tileWidth;
+				BoundingBox bounds = new BoundingBox();
+				bounds.setS(bbox.getS() + i * tileHeight);
+				bounds.setW(bbox.getW() + j * tileWidth);
+				bounds.setN(bounds.getS() + tileHeight);
+				bounds.setE(bounds.getW() + tileWidth);
 				tiles[i][j] = new Tile(id, bounds);
 			}
 		}

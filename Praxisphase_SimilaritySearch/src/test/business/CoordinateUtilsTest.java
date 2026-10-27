@@ -56,13 +56,43 @@ public class CoordinateUtilsTest {
 				+ "\n\t  err: " + CoordUtils.format(Math.abs(trueCircumference - equator), 2)
 				);
 	}
+	
+	private static void isWithinBoundsTest() {
+		double[] bbox = CoordUtils.getBoundingBoxDeg(0, 0, 1);
+		
+		System.out.println("Inside, exclusive: "
+				+ CoordUtils.isWithinBounds(0, 0, false, bbox)
+				+ ", expected true");
+		
+		System.out.println("Inside, inclusive: "
+				+ CoordUtils.isWithinBounds(0, 0, true, bbox)
+				+ ", expected true");
+		
+		System.out.println("Border, exclusive: "
+				+ CoordUtils.isWithinBounds(0, 1, false, bbox)
+				+ ", expected false");
+		
+		System.out.println("Border, inclusive: "
+				+ CoordUtils.isWithinBounds(0, 1, true, bbox)
+				+ ", expected true");
+		
+		System.out.println("Outside, exclusive: "
+				+ CoordUtils.isWithinBounds(0, 2, false, bbox)
+				+ ", expected false");
+		
+		System.out.println("Outside, inclusive: "
+				+ CoordUtils.isWithinBounds(0, 2, true, bbox)
+				+ ", expected false");
+	}
 
 	public static void main(String[] args) {
 		System.out.println("--- boundingBoxHorizontalAccuracyTest() ---");
-		boundingBoxHorizontalAccuracyTest(15);
+		boundingBoxHorizontalAccuracyTest(75);
 		System.out.println("--- boundingBoxVerticalAccuracyTest() ---");
 		boundingBoxVerticalAccuracyTest(15);
 		System.out.println("--- distanceToMetersAccuracyTest() ---");
 		distanceToMetersAccuracyTest();
+		System.out.println("--- isWithinBoundsTest() ---");
+		isWithinBoundsTest();
 	}
 }

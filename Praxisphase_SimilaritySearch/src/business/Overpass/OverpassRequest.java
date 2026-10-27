@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
+import business.BoundingBox;
 import business.CoordUtils;
 import business.Overpass.Element.Area;
 import business.Overpass.Element.Type;
@@ -228,7 +229,7 @@ public class OverpassRequest {
 	 * @return bounding box
 	 * @throws IOException 
 	 */
-	static public double[] queryAreaBBox(String[] searchArea, int timeout)
+	static public BoundingBox queryAreaBBox(String[] searchArea, int timeout)
 			throws IOException {
 		OverpassRequest request = new OverpassRequest();
 		for (String area: searchArea) request.addSearchArea(area);
@@ -241,7 +242,7 @@ public class OverpassRequest {
 				ResponseUsage.bbox);
 		if (pp == null)
 			throw new IOException("Failed to query area bounding box"
-					+ ": Empty response.");
+					+ ": Empty response");
 		List<Point> points = pp.points();
 		System.out.println("Points: " + points.size()); // DEBUG
 		
@@ -259,7 +260,7 @@ public class OverpassRequest {
 			bbox[3] = Math.max(bbox[3], point.lon()); // East
 		}
 		
-		return bbox;
+		return new BoundingBox(bbox);
 	}
 	
 	public static Object handleResponse(
