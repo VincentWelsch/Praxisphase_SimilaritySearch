@@ -1,4 +1,4 @@
-package business;
+package business.Overpass;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -7,10 +7,12 @@ import java.util.List;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import business.CoordUtils;
+import business.Object.Point;
+
 public class OverpassParser {
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 	
-	public record Point(double lat, double lon) {}
 	// TODO: Add other elements (ways, relations, ...)
 	public record ParsedPoints(List<Point> points) {}
 	

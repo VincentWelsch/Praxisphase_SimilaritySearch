@@ -1,0 +1,24 @@
+package business.Object;
+
+public class Tag {
+	protected String key;
+	protected String value = null;
+	
+	public String getKey() { return new String(key); }
+	public String getValue() { return new String(value); }
+	
+	public Tag clone() {
+		if (value != null) return new Tag(key, value);
+		return new Tag(key);
+	}
+	
+	public String toString() {
+		if (value != null) return key + "=" + value;
+		return key; // Allowed: key | "key" | key=value | "key"="value"
+	}
+	
+	public Tag(String key) { this.key= key; }
+	public Tag(String key, String value) {
+		this.key = key; this.value = value;
+	}
+}

@@ -1,11 +1,9 @@
-package business;
+package business.Overpass;
 
 import java.io.IOException;
-import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
-import java.net.http.HttpClient.Builder;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
@@ -16,10 +14,12 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
-import business.Element.Area;
-import business.Element.Type;
-import business.OverpassParser.ParsedPoints;
-import business.OverpassParser.Point;
+import business.CoordUtils;
+import business.Overpass.Element.Area;
+import business.Overpass.Element.Type;
+import business.Overpass.OverpassParser.ParsedPoints;
+import business.Object.Point;
+import business.Object.Tag;
 
 public class OverpassRequest {
 	public enum OutType { bb, body, geom, json; }
@@ -104,14 +104,14 @@ public class OverpassRequest {
 	 * @param tags can be a key or a key-value-pair
 	 */
 	public void addElement(Element.Type type, Element.Area area,
-			Element.Tag[] tags) {
+			Tag[] tags) {
 		elements.add(new Element(type, area, tags));
 	}
 	
 	/** See addElement(Element.Type type, Element.Area area,Element.Tag[] tags) */
 	public void addElement(Element.Type type, Element.Area area,
-			Element.Tag tag) {
-		Element.Tag[] tags = {tag};
+			Tag tag) {
+		Tag[] tags = {tag};
 		elements.add(new Element(type, area, tags));
 	}
 	
@@ -120,7 +120,7 @@ public class OverpassRequest {
 	 */
 	public void addElement(Element.Type type, Element.Area area,
 			String key) {
-		Element.Tag tag = new Element.Tag(key);
+		Tag tag = new Tag(key);
 		addElement(type, area, tag);
 	}
 	
@@ -129,7 +129,7 @@ public class OverpassRequest {
 	 */
 	public void addElement(Element.Type type, Element.Area area,
 			String key, String value) {
-		Element.Tag tag = new Element.Tag(key, value);
+		Tag tag = new Tag(key, value);
 		addElement(type, area, tag);
 	}
 	
@@ -157,7 +157,7 @@ public class OverpassRequest {
 			
 			// Tags (each in their own [])
 			// Allowed: key | "key" | key=value | "key"="value"
-			for (Element.Tag tag: e.tags) line += "[" + tag.toString() + "]";
+			for (Tag tag: e.tags) line += "[" + tag.toString() + "]";
 			
 			// Area
 			switch(e.area) {

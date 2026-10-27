@@ -2,8 +2,8 @@ package test.business;
 
 import java.io.IOException;
 
-import business.OverpassParser;
-import business.OverpassParser.ParsedPoints;
+import business.Overpass.OverpassParser;
+import business.Overpass.OverpassParser.ParsedPoints;
 
 public class OverpassParserTest {
 	private final static String TEST_JSON = """

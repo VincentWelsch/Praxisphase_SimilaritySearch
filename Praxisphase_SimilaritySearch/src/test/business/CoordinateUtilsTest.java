@@ -1,7 +1,7 @@
 package test.business;
 
 import business.CoordUtils;
-import business.Element;
+import business.Overpass.Element;
 
 public class CoordinateUtilsTest {
 	
