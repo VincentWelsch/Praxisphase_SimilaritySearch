@@ -2,6 +2,10 @@ package business;
 
 import java.util.Objects;
 
+import org.geotools.api.referencing.operation.TransformException;
+import org.geotools.geometry.Position2D;
+import org.geotools.referencing.GeodeticCalculator;
+
 public class CoordUtils {
 	public enum Unit { deg, rad, meter }
 	public enum CD { // CardinalDirection
@@ -21,7 +25,7 @@ public class CoordUtils {
 		};
 	}
 	
-	// WGS84 coordinates (EPSG:4326)
+	// WGS84/Geo coordinates (EPSG:4326)
 	public static final double MIN_LATITUDE = -90.0;
 	public static final double MAX_LATITUDE = 90.0;
     public static final double MIN_LONGITUDE = -180.0;
@@ -246,21 +250,9 @@ public class CoordUtils {
     	// Haversine formula
     	validate(latitude0, longitude0);
     	validate(latitude1, longitude1);
-    	
-    	double phi0 = Math.toRadians(latitude0);
-        double phi1 = Math.toRadians(latitude1);
-        double deltaPhi = Math.toRadians(latitude1 - latitude0);
-        double deltaLambda = Math.toRadians(longitude1 - longitude0);
-
-        double a = Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2)
-                + Math.cos(phi0) * Math.cos(phi1)
-                * Math.sin(deltaLambda / 2) * Math.sin(deltaLambda / 2);
-        
-        a = Math.max(0.0, Math.min(1.0, a));
-        
-        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1.0 - a));
-        
-        return EARTH_RADIUS_METERS * c;
+    	return CRSUtils.distanceInMeters(CRSUtils.Sys.geo,
+    			CRSUtils.toPos(latitude0, longitude0),
+    			CRSUtils.toPos(latitude1, longitude1));
     }
     
     // Formatting
@@ -302,6 +294,14 @@ public class CoordUtils {
     
     public static String format(double latitude, double longitude) {
     	return format(latitude, longitude, false, ", ", 6);
+    }
+    
+    /**
+     * @param position in EPSG:4326
+     * @return
+     */
+    public static String format(Position2D position) {o
+    	return format(position.y, position.x);
     }
     
     public static String formatBoundingBox(double[] bbox) {
