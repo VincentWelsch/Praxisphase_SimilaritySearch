@@ -1,13 +1,13 @@
 package bt;
 
-import business.BoundingBox;
-import business.Grid;
-import business.Overpass.OverpassRequest;
+import business.Geo.BoundingBox;
+import business.Overpass.Request;
+import business.UTM32N.Grid;
 
 public class GridTest {
 	private static void rasterizeTest() {
 		try {
-			BoundingBox bbox = OverpassRequest
+			BoundingBox bbox = Request
 					.queryAreaBBox(new String[] {"Solingen"}, 90);
 			
 			Grid grid = new Grid(1000, 1000, bbox);

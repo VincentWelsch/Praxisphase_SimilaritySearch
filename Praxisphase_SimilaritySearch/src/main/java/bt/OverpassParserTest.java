@@ -1,9 +1,16 @@
 package bt;
 
+import java.io.FileReader;
 import java.io.IOException;
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
-import business.Overpass.OverpassParser;
-import business.Overpass.OverpassParser.ParsedPoints;
+import business.Geo.Tag;
+import business.Geo.Way;
+import business.Overpass.Parser;
+import business.Overpass.Parser.ParsedPoints;
 
 public class OverpassParserTest {
 	private final static String TEST_JSON = """
@@ -88,7 +95,7 @@ public class OverpassParserTest {
 	
 	private static void parsePointsTest() {
 		try {
-			ParsedPoints pp = (ParsedPoints) OverpassParser
+			ParsedPoints pp = (ParsedPoints) Parser
 					.parsePoints(TEST_JSON);
 			System.out.println("Points parsed: "
 					+ pp.points().size());
@@ -98,8 +105,32 @@ public class OverpassParserTest {
 		}
 	}
 	
+	private static void parseWaysTest() {
+		try {
+			Instant start = Instant.now();
+			List<Way> ws = Parser.parseWays(TEST_JSON);
+			Instant end = Instant.now();
+			System.out.println("Time to parse: " + (end.toEpochMilli() - start.toEpochMilli()));
+			for (Way w: ws)
+				System.out.println(w.format());
+			
+			Set<String> s = new HashSet<String>();
+			s.add("highway"); s.add("surface");
+			
+			for (Tag tag: Parser.filterTags(ws.get(0).tags(), s))
+				System.out.println(tag.toString());
+			
+			start = Instant.now();
+			ws.get(0).nodesToUTM32N();
+			end = Instant.now();
+			System.out.println("Time to transform: " + (end.toEpochMilli() - start.toEpochMilli()));
+		} catch(Exception e) {}
+	}
+	
 	public static void main(String[] args) {
 		System.out.println("--- parsePointsTest() ---");
 		parsePointsTest();
+		System.out.println("--- parseWaysTest() ---");
+		parseWaysTest();
 	}
 }

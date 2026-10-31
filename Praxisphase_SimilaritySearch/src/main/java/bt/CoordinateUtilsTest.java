@@ -1,6 +1,6 @@
 package bt;
 
-import business.CoordUtils;
+import business.Geo.CoordUtils;
 
 public class CoordinateUtilsTest {
 	

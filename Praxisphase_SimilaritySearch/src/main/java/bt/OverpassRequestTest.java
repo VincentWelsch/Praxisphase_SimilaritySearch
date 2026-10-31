@@ -3,20 +3,20 @@ package bt;
 import java.io.IOException;
 import java.util.concurrent.ExecutionException;
 
-import business.CoordUtils;
-import business.Overpass.OverpassRequest;
+import business.Geo.CoordUtils;
+import business.Overpass.Request;
 import business.Overpass.Element.Area;
 import business.Overpass.Element.Type;
 
 public class OverpassRequestTest {
 	private static void formatBoundingBoxTest() {
-		OverpassRequest request = new OverpassRequest();
+		Request request = new Request();
 		request.setBoundingBox(CoordUtils.getBoundingBoxDeg(0, 0, 1));
 		System.out.println(request.formatBoundingBox());
 	}
 	
 	private static void formatSearchAreaTest() {
-		OverpassRequest request = new OverpassRequest();
+		Request request = new Request();
 		System.out.print("Empty searchArea:\n" + request.formatSearchArea() + "\n");
 		request.addSearchArea("Solingen");
 		System.out.print("One element:\n" + request.formatSearchArea());
@@ -25,7 +25,7 @@ public class OverpassRequestTest {
 	}
 	
 	private static void formatElementsTest() {
-		OverpassRequest request1 = new OverpassRequest();
+		Request request1 = new Request();
 		System.out.print("Empty elements:\n" + request1.formatElements() + "\n");
 		
 		request1.addSearchArea("Solingen");
@@ -34,7 +34,7 @@ public class OverpassRequestTest {
 		request1.addElement(Type.way, Area.geocode, "building", "yes");
 		System.out.print("Two elements (geocode):\n" + request1.formatElements());
 		
-		OverpassRequest request2 = new OverpassRequest();
+		Request request2 = new Request();
 		
 		request2.setBoundingBox(CoordUtils.getBoundingBoxMeters(51.0, 7.0, 1000));
 		request2.addElement(Type.way, Area.bbox, "highway");
@@ -44,7 +44,7 @@ public class OverpassRequestTest {
 	}
 	
 	private static void buildQueryTest() {
-		OverpassRequest request = new OverpassRequest();
+		Request request = new Request();
 		request.addSearchArea("Solingen");
 		request.addElement(Type.way, Area.geocode, "highway");
 		request.addElement(Type.way, Area.geocode, "building", "yes");
@@ -53,7 +53,7 @@ public class OverpassRequestTest {
 	}
 	
 	private static void sendRequestTest(Area which) {
-		OverpassRequest request = new OverpassRequest();
+		Request request = new Request();
 		if (which == Area.geocode) {
 			String[] searchArea = new String[] {"Solingen"};
 			for (String area: searchArea) request.addSearchArea(area);
@@ -63,7 +63,7 @@ public class OverpassRequestTest {
 			request.addElement(Type.way, Area.bbox, "highway");
 		}
 		try {
-			System.out.println(OverpassRequest.sendRequest(
+			System.out.println(Request.sendRequest(
 					request.buildQuery(90), 90).get().body());
 		} catch (InterruptedException | ExecutionException e) {
 			// TODO Auto-generated catch block
@@ -75,7 +75,7 @@ public class OverpassRequestTest {
 		// String[] searchArea = {"Solingen", "Nordrhein-Westfalen"};
 		String[] searchArea = {"Solingen"};
 		try {
-			System.out.println(OverpassRequest
+			System.out.println(Request
 							.queryAreaBBox(searchArea, 30)
 							.format());
 		} catch (IOException e) {
