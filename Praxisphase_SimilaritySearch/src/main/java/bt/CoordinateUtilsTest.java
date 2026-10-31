@@ -1,7 +1,6 @@
-package test.business;
+package bt;
 
 import business.CoordUtils;
-import business.Overpass.Element;
 
 public class CoordinateUtilsTest {
 	
@@ -86,6 +85,7 @@ public class CoordinateUtilsTest {
 	}
 
 	public static void main(String[] args) {
+		System.setProperty("org.geotools.referencing.forceXY", "true");
 		System.out.println("--- boundingBoxHorizontalAccuracyTest() ---");
 		boundingBoxHorizontalAccuracyTest(75);
 		System.out.println("--- boundingBoxVerticalAccuracyTest() ---");
