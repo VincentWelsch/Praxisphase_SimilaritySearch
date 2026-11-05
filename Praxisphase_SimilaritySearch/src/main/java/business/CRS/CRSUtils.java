@@ -12,7 +12,6 @@ import org.geotools.geometry.Position2D;
 import org.geotools.referencing.CRS;
 import org.geotools.referencing.GeodeticCalculator;
 import org.locationtech.jts.geom.Coordinate;
-import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.Polygon;
@@ -81,6 +80,12 @@ public class CRSUtils {
 		return transform(defaultUtm.crs, defaultGeo.crs, source);
 	}
 	
+	public static Position2D toPos(
+			CoordinateReferenceSystem crs,
+			double x, double y) {
+		return new Position2D(crs, x, y); // (x, y)
+	}
+	
 	public static Position2D toPos(Sys sys, double x, double y) {
 		return new Position2D(sys.crs, x, y); // (x, y)
 	}
@@ -92,6 +97,10 @@ public class CRSUtils {
 	public static Position2D toUtmPos(double easting,
 			double northing) {
 		return new Position2D(defaultUtm.crs, easting, northing); // (x, y)
+	}
+	
+	public static Position2D toUtmPos(Coordinate coord) {
+		return new Position2D(defaultUtm.crs, coord.x, coord.y); // (x, y)
 	}
 	
 	public static GeodeticCalculator getCalc(
@@ -112,6 +121,24 @@ public class CRSUtils {
 	public static double distanceInMeters(Sys sys, Position2D pos0,
 			Position2D pos1) throws TransformException {
 		return distanceInMeters(sys.crs, pos0, pos1);
+	}
+	
+	public static boolean shareCRS(CoordinateReferenceSystem crs,
+			Position2D pos) {
+		return CRS.equalsIgnoreMetadata(crs,
+				pos.getCoordinateReferenceSystem());
+	}
+	
+	public static boolean shareCRS(Position2D pos0, Position2D pos1) {
+		return CRS.equalsIgnoreMetadata(
+				pos0.getCoordinateReferenceSystem(),
+				pos1.getCoordinateReferenceSystem());
+	}
+	
+	public static boolean areEqual(Position2D pos0, Position2D pos1) {
+		return (shareCRS(pos0, pos1) 
+				&& pos0.x == pos1.x
+				&& pos0.y == pos1.y);
 	}
 	
 	/**

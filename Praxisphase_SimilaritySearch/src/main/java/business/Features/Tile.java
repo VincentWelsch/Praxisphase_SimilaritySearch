@@ -1,11 +1,18 @@
 package business.Features;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
 import org.geotools.geometry.Position2D;
+import org.geotools.referencing.CRS;
 import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.Polygon;
 
+import business.CRS.CRSUtils;
 import business.Geo.Point;
 
 // Inner class
@@ -27,9 +34,60 @@ public record Tile(CoordinateReferenceSystem crs, String id,
 		return contains(pos.x, pos.y, inclusive);
 	}
 	
+	public boolean isCorner(Position2D pos) {
+		return CRSUtils.shareCRS(crs, pos)
+				&& (pos.x == x0 || pos.x == x1)
+				&& (pos.y == y0 || pos.y == y1);
+	}
+	
+	public boolean isOnBorder(Position2D pos) {
+		if (!CRSUtils.shareCRS(crs, pos)) return false;
+		if ((pos.x == x0 || pos.x == x1) && (pos.y >= y0 && pos.y <= y1))
+			return true; // Western or eastern border
+		if ((pos.y == y0 || pos.y == y1) && (pos.x >= x0 && pos.x <= x1)) 
+			return true; // Southern or northern border
+		return false;
+	}
+	
 	public List<Position2D> getIntersection(Position2D pos0,
 			Position2D pos1) {
-		return null;
+		List<Position2D> nodes = new ArrayList<Position2D>();
+		
+		// Connection identical to tile edge
+		if (pos0.x == pos1.x || pos0.y == pos1.y) {
+			Position2D[] corners = getCorners();
+			// Find corner pair
+			for (int i = 0; i < 4; i++) {
+				boolean isVertical = (corners[i].x == corners[(i+1)%4].x);
+				if ((isVertical // Shared x -> vertical
+						&& pos0.x == pos1.x
+						&& pos0.x == corners[i].x)
+						|| (!isVertical // Shared y -> horizontal
+								&& pos0.y == pos1.y
+								&& pos0.y == corners[i].y)) {
+					nodes.add(corners[i]);
+					nodes.add(corners[(i+1)%4]);
+					return nodes;
+				}
+			}
+		}
+		
+		// Connection intersects with one or two edges
+		Coordinate[] intersection;
+		GeometryFactory gmf = new GeometryFactory();
+		LineString tileLine = gmf.createLineString(getShell());
+		LineString line = gmf.createLineString(new Coordinate[] {
+				new Coordinate(pos0.x, pos0.y),
+				new Coordinate(pos1.x, pos1.y)});
+		
+		intersection = tileLine.intersection(line).getCoordinates();
+		for (Coordinate coord: intersection) {
+			if (coord.x == pos0.x && coord.y == pos0.y) continue;
+			if (coord.x == pos1.x && coord.y == pos1.y) continue;
+			nodes.add(CRSUtils.toPos(crs, coord.x, coord.y));
+			System.out.println("Inter point " + coord.x + " " + coord.y);
+		}
+		return nodes;
 	}
 	
 	/**
