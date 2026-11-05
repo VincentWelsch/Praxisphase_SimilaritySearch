@@ -1,10 +1,15 @@
 package bt;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import org.geotools.api.referencing.operation.TransformException;
+
 import business.Geo.CoordUtils;
 
 public class CoordinateUtilsTest {
 	
-	private static void boundingBoxHorizontalAccuracyTest(int step) {
+	private static void boundingBoxHorizontalAccuracyTest(int step) throws TransformException {
 		double lat;
 		double lon = 7.0;
 		for (int i = 0; i < 90; i += step) {
@@ -22,7 +27,7 @@ public class CoordinateUtilsTest {
 		}
 	}
 	
-	private static void boundingBoxVerticalAccuracyTest(int step) {
+	private static void boundingBoxVerticalAccuracyTest(int step) throws TransformException {
 		double lat = 0;
 		double lon = 0;
 		for (int i = 0; i < 90; i += step) {
@@ -40,7 +45,7 @@ public class CoordinateUtilsTest {
 		}
 	}
 	
-	private static void distanceToMetersAccuracyTest() {
+	private static void distanceToMetersAccuracyTest() throws TransformException {
 		double trueCircumference = 2 * Math.PI * CoordUtils.EARTH_RADIUS_METERS;
 		
 		double equator = CoordUtils.distanceInMeters(0, 0, 0, 1.0) * 360.0;
@@ -85,6 +90,7 @@ public class CoordinateUtilsTest {
 	}
 
 	public static void main(String[] args) {
+		try {
 		System.setProperty("org.geotools.referencing.forceXY", "true");
 		System.out.println("--- boundingBoxHorizontalAccuracyTest() ---");
 		boundingBoxHorizontalAccuracyTest(75);
@@ -94,5 +100,6 @@ public class CoordinateUtilsTest {
 		distanceToMetersAccuracyTest();
 		System.out.println("--- isWithinBoundsTest() ---");
 		isWithinBoundsTest();
+		} catch(Exception e) {}
 	}
 }

@@ -1,8 +1,9 @@
 package bt;
 
+import business.CRS.CRSUtils;
+import business.Features.Grid;
 import business.Geo.BoundingBox;
 import business.Overpass.Request;
-import business.UTM32N.Grid;
 
 public class GridTest {
 	private static void rasterizeTest() {
@@ -10,7 +11,7 @@ public class GridTest {
 			BoundingBox bbox = Request
 					.queryAreaBBox(new String[] {"Solingen"}, 90);
 			
-			Grid grid = new Grid(1000, 1000, bbox);
+			Grid grid = new Grid(1000, 1000, CRSUtils.defaultUtm.crs, bbox);
 			
 			for (int i = 0; i < grid.tiles.length; i++)
 				for (int j = 0; j < grid.tiles[0].length; j++)

@@ -121,7 +121,7 @@ public class OverpassParserTest {
 				System.out.println(tag.toString());
 			
 			start = Instant.now();
-			ws.get(0).nodesToUTM32N();
+			ws.get(0).nodesToUtm();
 			end = Instant.now();
 			System.out.println("Time to transform: " + (end.toEpochMilli() - start.toEpochMilli()));
 		} catch(Exception e) {}
