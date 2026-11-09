@@ -155,5 +155,11 @@ public class BuildingsEntry {
 		return line + end;
 	}
 	
+	/** Formats values using ", " as sep and ";" as end.
+	 * Note that the returned String does not include a
+	 * line break.
+	 * 
+	 * @return String
+	 */
 	public String fomrat() { return format(", ", ";"); }
 }

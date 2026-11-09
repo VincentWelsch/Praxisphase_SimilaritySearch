@@ -8,10 +8,15 @@ import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
 import org.geotools.api.referencing.operation.TransformException;
 import org.geotools.geometry.Position2D;
+import org.locationtech.jts.geom.Polygon;
 
 import business.CRS.CRSUtils;
+import business.Features.Building;
+import business.Features.BuildingsEntry;
 import business.Features.Landuse;
 import business.Features.Tile;
+import business.Geo.BoundingBox;
+import business.Geo.Tag;
 import business.Geo.Way;
 
 public class FeaturesTest {
@@ -105,13 +110,144 @@ public class FeaturesTest {
 		printShape(tile, shape4);
 	}
 	
+	private static void containsMajorityTest() {
+		CoordinateReferenceSystem crs = CRSUtils.defaultUtm.crs;
+		
+		Tile tile = new Tile(crs, "test_tile", 1000.0, 1010.0, 1000.0, 1010.0);
+		Polygon tilePoly = CRSUtils.shellToPolygon(tile.getShell());
+		
+		// 25%
+		List<Position2D> shape0 = new ArrayList<Position2D>();
+		shape0.add(new Position2D(crs, 998.0, 1008.0)); // Bottom left
+		shape0.add(new Position2D(crs, 1002.0, 1008.0)); // Bottom right
+		shape0.add(new Position2D(crs, 1002.0, 1012.0)); // Top right
+		shape0.add(new Position2D(crs, 998.0, 1012.0)); // Top left
+		shape0.add(new Position2D(crs, 998.0, 1008.0)); // Repeat
+		
+		// 50%
+		List<Position2D> shape1 = new ArrayList<Position2D>();
+		shape1.add(new Position2D(crs, 998.0, 1006.0)); // Bottom left
+		shape1.add(new Position2D(crs, 1002.0, 1006.0)); // Bottom right
+		shape1.add(new Position2D(crs, 1002.0, 1010.0)); // Top right
+		shape1.add(new Position2D(crs, 998.0, 1010.0)); // Top left
+		shape1.add(new Position2D(crs, 998.0, 1006.0)); // Repeat
+		
+		// 75%
+		List<Position2D> shape2 = new ArrayList<Position2D>();
+		shape2.add(new Position2D(crs, 999.0, 1006.0)); // Bottom left
+		shape2.add(new Position2D(crs, 1003.0, 1006.0)); // Bottom right
+		shape2.add(new Position2D(crs, 1003.0, 1010.0)); // Top right
+		shape2.add(new Position2D(crs, 999.0, 1010.0)); // Top left
+		shape2.add(new Position2D(crs, 999.0, 1006.0)); // Repeat
+		
+		// 100%
+		List<Position2D> shape3 = new ArrayList<Position2D>();
+		shape3.add(new Position2D(crs, 1000.0, 1000.0)); // Bottom left
+		shape3.add(new Position2D(crs, 1004.0, 1000.0)); // Bottom right
+		shape3.add(new Position2D(crs, 1004.0, 1004.0)); // Top right
+		shape3.add(new Position2D(crs, 1000.0, 1004.0)); // Top left
+		shape3.add(new Position2D(crs, 1000.0, 1000.0)); // Repeat
+		
+		try {
+			System.out.println(" 25% is majority: " + Building.containsMajority(
+					tilePoly, CRSUtils.nodesToPolygon(shape0)));
+			System.out.println(" 50% is majority: " + Building.containsMajority(
+					tilePoly, CRSUtils.nodesToPolygon(shape1)));
+			System.out.println(" 75% is majority: " + Building.containsMajority(
+					tilePoly, CRSUtils.nodesToPolygon(shape2)));
+			System.out.println("100% is majority: " + Building.containsMajority(
+					tilePoly, CRSUtils.nodesToPolygon(shape3)));
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+	}
+
+	private static void getBuildingsEntryTest() {
+		CoordinateReferenceSystem crs = CRSUtils.defaultUtm.crs;
+		
+		Tile tile = new Tile(crs, "test_tile", 1000.0, 1010.0, 1000.0, 1010.0);
+		List<Way> ways = new ArrayList<Way>();
+		
+		try {
+			// 75%
+			List<Position2D> shape0 = new ArrayList<Position2D>();
+			shape0.add(CRSUtils.utmToGeo(new Position2D(crs, 999.0, 1006.0))); // Bottom left
+			shape0.add(CRSUtils.utmToGeo(new Position2D(crs, 1003.0, 1006.0))); // Bottom right
+			shape0.add(CRSUtils.utmToGeo(new Position2D(crs, 1003.0, 1010.0))); // Top right
+			shape0.add(CRSUtils.utmToGeo(new Position2D(crs, 999.0, 1010.0))); // Top left
+			shape0.add(CRSUtils.utmToGeo(new Position2D(crs, 999.0, 1006.0))); // Repeat
+			BoundingBox bounds0 = new BoundingBox();
+			List<Tag> tags0 = new ArrayList<Tag>();
+			tags0.add(new Tag("building", "yes"));
+			
+			// 100%
+			List<Position2D> shape1 = new ArrayList<Position2D>();
+			shape1.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1000.0))); // Bottom left
+			shape1.add(CRSUtils.utmToGeo(new Position2D(crs, 1005.0, 1000.0))); // Bottom right
+			shape1.add(CRSUtils.utmToGeo(new Position2D(crs, 1005.0, 1005.0))); // Top right
+			shape1.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1005.0))); // Top left
+			shape1.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1000.0))); // Repeat
+			BoundingBox bounds1 = new BoundingBox();
+			List<Tag> tags1 = new ArrayList<Tag>();
+			tags1.add(new Tag("building", "yes"));
+			
+			// No building tag
+			List<Position2D> shape2 = new ArrayList<Position2D>();
+			shape2.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1000.0))); // Bottom left
+			shape2.add(CRSUtils.utmToGeo(new Position2D(crs, 1004.0, 1000.0))); // Bottom right
+			shape2.add(CRSUtils.utmToGeo(new Position2D(crs, 1004.0, 1006.0))); // Top right
+			shape2.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1006.0))); // Top left
+			shape2.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1000.0))); // Repeat
+			BoundingBox bounds2 = new BoundingBox();
+			List<Tag> tags2 = new ArrayList<Tag>();
+			// tags2.add(new Tag("building", "yes"));
+			
+			// No building way type
+			List<Position2D> shape3 = new ArrayList<Position2D>();
+			shape3.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1000.0))); // Bottom left
+			shape3.add(CRSUtils.utmToGeo(new Position2D(crs, 1004.0, 1000.0))); // Bottom right
+			shape3.add(CRSUtils.utmToGeo(new Position2D(crs, 1004.0, 1004.0))); // Top right
+			shape3.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1004.0))); // Top left
+			shape3.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1000.0))); // Repeat
+			BoundingBox bounds3 = new BoundingBox();
+			List<Tag> tags3 = new ArrayList<Tag>();
+			tags3.add(new Tag("building", "yes"));
+			
+			ways.add(new Way("test_shape0", Way.Type.building, bounds0, shape0, tags0));
+			ways.add(new Way("test_shape1", Way.Type.building, bounds1, shape1, tags1));
+			ways.add(new Way("test_shape2", Way.Type.building, bounds2, shape2, tags2));
+			ways.add(new Way("test_shape3", Way.Type.street, bounds3, shape3, tags3));
+			
+			System.out.println("Ways size: " + ways.size());
+			BuildingsEntry be = Building.getBuildingsEntry(tile, ways);
+			System.out.println("BE count: " + be.getCount());
+			System.out.println("BE area:  " + be.getArea());
+			System.out.println("BE circ:  " + be.getCirc());
+			System.out.println("BE avg area: " + be.getAvgArea());
+			System.out.println("BE avg circ: " + be.getAvgCirc());
+			System.out.println("BE med area: " + be.getMedArea());
+			System.out.println("BE med circ: " + be.getMedCirc());
+			System.out.println("BE var area: " + be.getVarArea());
+			System.out.println("BE var circ: " + be.getVarCirc());
+			System.out.println("BE keys:  " + be.formatKeys(", ", ";"));
+			System.out.println("BE vals:  " + be.format(", ", ";"));
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+	}
+	
 	public static void main(String[] args) {
 		/*System.out.println("--- crsUtilsSysFactoryTest() ---");
 		crsUtilsSysFactoryTest();
 		System.out.println("--- landuseFromStringTest() ---");
-		landuseFromStringTest();*/
+		landuseFromStringTest();
 		System.out.println("--- landuseClipTest() ---");
-		landuseClipTest();
+		landuseClipTest();*/
+		
+		/*System.out.println("--- containsMajorityTest() ---");
+		containsMajorityTest();*/
+		System.out.println("--- getBuildingsEntryTest() ---");
+		getBuildingsEntryTest();
 	}
 
 }

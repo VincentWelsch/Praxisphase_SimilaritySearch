@@ -99,6 +99,9 @@ public class BoundingBox {
 	
 	public BoundingBox() {}
 	
+	/**
+	 * @param boundingBox as south, west, north, east
+	 */
 	public BoundingBox(double[] boundingBox) {
 		CoordUtils.validateBoundingBox(boundingBox);
 		this.s = boundingBox[0];
