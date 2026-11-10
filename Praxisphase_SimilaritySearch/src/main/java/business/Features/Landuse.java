@@ -45,15 +45,15 @@ public class Landuse {
 		if (nodes == null || nodes.size() < 4)
 			throw new IllegalArgumentException("Could not clip way: "
 					+ "Not enough nodes.");
-		if (CRSUtils.distanceInMeters(tile.crs(), nodes.getFirst(),
-				nodes.getLast()) > 0.1)
+		if (CRSUtils.distanceInMeters(tile.crs(), nodes.get(0),
+				nodes.get(nodes.size()-1)) > 0.1)
 			throw new IllegalArgumentException("Could not clip way: "
 					+ "No matching start and end nodes.");
 		
 		List<Position2D> inter;
 		List<Boolean> isInside = new ArrayList<Boolean>();
 		for (int j = 0; j < nodes.size(); j++) isInside.add(false);
-		isInside.set(0, tile.contains(nodes.getFirst(), true));
+		isInside.set(0, tile.contains(nodes.get(0), true));
 		
 		// Insert nodes on tile border, remove the ones outside
 		int i = 0; // Note: for loops break when manipulating i
@@ -103,7 +103,7 @@ public class Landuse {
 		}
 		
 		// Replace start
-		if (!isInside.getFirst()) {
+		if (!isInside.get(0)) {
 			for (int j = 0; j < nodes.size(); j++) {
 				if (isInside.get(j)) { // First inside as new start
 					nodes.add(nodes.get(j).clone());

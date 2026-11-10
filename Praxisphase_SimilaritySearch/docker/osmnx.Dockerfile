@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 
-WORKDIR /osmnx-
+WORKDIR /osmnx-app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \

@@ -1,8 +1,15 @@
 services:
-  osmnx:
+  test:
+    image: python:3.12-slim
+    container_name: test
+    command: >
+      echo hello
+
+  osmnx-api:
     build:
       context: .
       dockerfile: osmnx.Dockerfile
+    image: osmnx-api
     container_name: osmnx-api
     ports:
       - "8000:8000"
@@ -20,7 +27,7 @@ services:
       --port 8000
       --reload
 
-  overpass:
+  overpass-api:
     image: wiktorn/overpass-api
     container_name: overpass-api
     ports:
