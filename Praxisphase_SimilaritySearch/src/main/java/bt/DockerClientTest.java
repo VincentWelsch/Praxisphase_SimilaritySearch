@@ -1,12 +1,9 @@
 package bt;
 
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 import business.Docker.Client;
-import business.Docker.DockerComposeRunner;
 
 public class DockerClientTest {
 
@@ -16,6 +13,11 @@ public class DockerClientTest {
 		services.add("osmnx-api");
 		client.servicesExist(services);
 		
-		DockerComposeRunner.build("osmnx-api");
+		try {
+			client.buildServices(services);
+		} catch (Exception e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
 	}
 }
