@@ -1,0 +1,44 @@
+services:
+  osmnx:
+    build:
+      context: .
+      dockerfile: osmnx.Dockerfile
+    container_name: osmnx-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/app
+      - osmnx-cache:/root/.cache/osmnx
+    environment:
+      - PYTHONUNBUFFERED=1
+      - OSMNX_CACHE_DIR=/root/.cache/osmnx
+      - OSMNX_USE_CACHE=true
+    restart: unless-stopped
+    command: >
+      uvicorn main:app
+      --host 0.0.0.0
+      --port 8000
+      --reload
+
+  overpass:
+    image: wiktorn/overpass-api
+    container_name: overpass-api
+    ports:
+      - "12345:80"
+    volumes:
+      - overpass_db:/db
+    environment:
+      - OVERPASS_META=no
+      - OVERPASS_MODE=init
+      - OVERPASS_PLANET_URL=https://download.geofabrik.de/europe/germany/nordrhein-westfalen/duesseldorf-regbez-latest.osm.pbf
+      # - OVERPASS_PLANET_URL=https://download.geofabrik.de/europe/germany/nordrhein-westfalen-latest.osm.pbf `
+      # - OVERPASS_DIFF_URL=https://download.geofabrik.de/europe/germany/nordrhein-westfalen-updates `
+      - OVERPASS_RULES_LOAD=10
+      - OVERPASS_COMPRESSION=gz
+      - OVERPASS_UPDATE_SLEEP=43200
+      - OVERPASS_PLANET_PREPROCESS='mv /db/planet.osm.bz2 /db/planet.osm.pbf && osmium cat -o /db/planet.osm.bz2 /db/planet.osm.pbf && rm /db/planet.osm.pbf'
+    restart: unless-stopped
+
+volumes:
+  osmnx-cache:
+  overpass_db:
