@@ -26,7 +26,7 @@ public class Request {
 	public enum OutType { bb, body, geom, json; }
 	public enum ResponseUsage { store, bbox; }
 	
-	final public static String URL = "http://localhost:12345/api/interpreter";
+	final private static String URL = "http://localhost:12345/api/interpreter"; // TODO: .env
 	private double[] boundingBox = null;
 	private ArrayList<String> searchArea = new ArrayList<String>();
 	private ArrayList<Element> elements = new ArrayList<Element>();
@@ -215,8 +215,8 @@ public class Request {
 				.timeout(Duration.ofSeconds(timeout))
 				.build();
 		
-		CompletableFuture<HttpResponse<String>> future = client.sendAsync(
-				request, HttpResponse.BodyHandlers.ofString());
+		CompletableFuture<HttpResponse<String>> future = client
+				.sendAsync(request, HttpResponse.BodyHandlers.ofString());
 		return future;
 	}
 	

@@ -5,3 +5,5 @@ geopandas
 shapely
 networkx
 pyproj
+pydantic
+typing-extensions
