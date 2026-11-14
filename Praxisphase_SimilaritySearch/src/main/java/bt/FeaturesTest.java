@@ -1,5 +1,6 @@
 package bt;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,8 +15,11 @@ import business.CRS.CRSUtils;
 import business.Features.Building;
 import business.Features.BuildingsEntry;
 import business.Features.Landuse;
+import business.Features.Street;
+import business.Features.StreetEntry;
 import business.Features.Tile;
 import business.Geo.BoundingBox;
+import business.Geo.CoordUtils;
 import business.Geo.Tag;
 import business.Geo.Way;
 
@@ -236,6 +240,20 @@ public class FeaturesTest {
 		}
 	}
 	
+	private static void getStreetEntryTest() {
+		BoundingBox bbox = new BoundingBox(CoordUtils
+				.getBoundingBoxMeters(51.1856420, 7.0568702, 50));
+		List<String> places = new ArrayList<String>();
+		places.add("Solingen, Nordrhein-Westfalen, Germany");
+		try {
+			StreetEntry entry = Street.getStreetEntry(bbox, places);
+			System.out.println("" + entry.getCircuityAvg());
+		} catch (IOException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	}
+	
 	public static void main(String[] args) {
 		/*System.out.println("--- crsUtilsSysFactoryTest() ---");
 		crsUtilsSysFactoryTest();
@@ -245,9 +263,11 @@ public class FeaturesTest {
 		landuseClipTest();*/
 		
 		/*System.out.println("--- containsMajorityTest() ---");
-		containsMajorityTest();*/
+		containsMajorityTest();
 		System.out.println("--- getBuildingsEntryTest() ---");
-		getBuildingsEntryTest();
+		getBuildingsEntryTest();*/
+		System.out.println("--- getStreetEntryTest() ---");
+		getStreetEntryTest();
 	}
 
 }
