@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Body
 import osmnx as ox
 from networkx import MultiDiGraph
 from shapely.geometry import box
@@ -7,7 +7,7 @@ from typing import List, Tuple, Optional
 from pydantic import BaseModel
 
 ox.settings.log_console = True
-ox.settings.overpass_url = "http://localhost:12345/api/"
+ox.settings.overpass_url = "http://overpass.api/api"
 ox.settings.overpass_rate_limit = False
 
 app = FastAPI(title="OSMnx API")
@@ -19,6 +19,7 @@ class StreetRequest(BaseModel):
     max_lat: float
     places: List[str] = None
     network_type: Optional[str] = None
+    consolidate: Optional[int] = 1
 
 network_types = {"all", "all_public", "bike", "drive", "drive_service", "walk"}
 
@@ -39,14 +40,17 @@ def get_street_graph(req: StreetRequest):
 
     G = ox.graph.graph_from_polygon(
         inter_poly,
-        req.network_type if req.network_type in network_types else "all",
+        network_type=req.network_type if req.network_type in network_types else "all",
     )
     
     return G
 
-def getStreetStats(req: StreetRequest, consolidate: bool = True) -> dict:
-    G = get_street_graph()
-    if consolidate:
+@app.post("/stats")
+async def getStreetStats(req: StreetRequest = Body(...)) -> dict:
+    if req == None:
+        return None
+    G = get_street_graph(req)
+    if req.consolidate == 1:
         ox.simplification.consolidate_intersections(G)
     return ox.stats.basic_stats(G)
 

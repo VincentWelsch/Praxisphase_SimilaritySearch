@@ -7,6 +7,10 @@ services:
     container_name: osmnx-api
     ports:
       - "12344:8000"
+    networks:
+      osm-net:
+        aliases:
+          - osmnx.api
     volumes:
       - ./app:/app
       - osmnx-cache:/root/.cache/osmnx
@@ -22,24 +26,39 @@ services:
       --reload
 
   overpass-api:
-    image: wiktorn/overpass-api
+    build:
+      context: .
+      dockerfile: overpass.Dockerfile
+    image: overpass-api
     container_name: overpass-api
     ports:
       - "12345:80"
+    networks:
+      osm-net:
+        aliases:
+          - overpass.api
     volumes:
-      - overpass_db:/db
+      - overpass-db:/db
     environment:
       - OVERPASS_META=no
       - OVERPASS_MODE=init
+      - OVERPASS_STOP_AFTER_INIT=false
       - OVERPASS_PLANET_URL=https://download.geofabrik.de/europe/germany/nordrhein-westfalen/duesseldorf-regbez-latest.osm.pbf
-      # - OVERPASS_PLANET_URL=https://download.geofabrik.de/europe/germany/nordrhein-westfalen-latest.osm.pbf `
-      # - OVERPASS_DIFF_URL=https://download.geofabrik.de/europe/germany/nordrhein-westfalen-updates `
+      # - OVERPASS_PLANET_URL="https://download.geofabrik.de/europe/germany/nordrhein-westfalen-latest.osm.pbf"
+      # - OVERPASS_DIFF_URL="https://download.geofabrik.de/europe/germany/nordrhein-westfalen-updates"
       - OVERPASS_RULES_LOAD=10
       - OVERPASS_COMPRESSION=gz
       - OVERPASS_UPDATE_SLEEP=43200
-      - OVERPASS_PLANET_PREPROCESS='mv /db/planet.osm.bz2 /db/planet.osm.pbf && osmium cat -o /db/planet.osm.bz2 /db/planet.osm.pbf && rm /db/planet.osm.pbf'
+      - OVERPASS_PLANET_PREPROCESS=>-
+          mv /db/planet.osm.bz2 /db/planet.osm.pbf &&
+          osmium cat -o /db/planet.osm.bz2 /db/planet.osm.pbf &&
+          rm /db/planet.osm.pbf
     restart: unless-stopped
 
 volumes:
   osmnx-cache:
-  overpass_db:
+  overpass-db:
+
+networks:
+  osm-net:
+    driver: bridge
