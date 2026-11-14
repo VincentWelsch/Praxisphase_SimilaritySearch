@@ -69,9 +69,9 @@ public class Client {
 					missingNames.remove(tag.replace(":latest", ""));
 		
 		for (String missingName: missingNames)
-			System.out.println("Missing docker service" + missingName);
+			System.out.println("Missing docker service " + missingName);
 		
-		return (!missingNames.isEmpty());
+		return (missingNames.isEmpty());
 	}
 	
 	/**
