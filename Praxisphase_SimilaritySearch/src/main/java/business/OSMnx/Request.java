@@ -14,44 +14,49 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
+import business.Features.StreetEntry;
 import business.Geo.BoundingBox;
+import business.Geo.CoordUtils;
 
 public class Request {
 	public enum NetworkType { all, all_public, bike, drive, drive_service, walk; }
 	
-	final private static String URL = "http://localhost:12344/"; // TODO: .env
-	final private static String DATA_TEMPLATE ="{"
-			+ "min_lon:%f,"
-			+ "min_lat:%f,"
-			+ "max_lon:%f,"
-			+ "max_lat:%f,"
-			+ "network_type:%s,"
-			+ "places:%s"
+	final private static String URL = "http://localhost:12344/stats"; // TODO: .env
+	final private static String DATA_TEMPLATE = "{\n"
+			+ "    \"min_lon\": %s,\n"
+			+ "    \"min_lat\": %s,\n"
+			+ "    \"max_lon\": %s,\n"
+			+ "    \"max_lat\": %s,\n"
+			+ "    \"places\": %s,\n"
+			+ "    \"network_type\": \"%s\"\n"
 			+ "}";
 	
 	private static String formatPlaces(List<String> places) {
 		if (places == null || places.isEmpty()) return "[]";
 		String line = "[";
 		for (int i = 0; i < places.size()-1; i++)
-			line += places.get(i);
-		line += places.getLast() + "}";
+			line += "\"" + places.get(i) + "\", ";
+		line += "\"" + places.get(places.size()-1) + "\"]";
 		return line;
 	}
 	
 	public static CompletableFuture<HttpResponse<String>> sendRequest(
 			BoundingBox bbox, List<String> places, NetworkType type, int timeout) {
 		String data = String.format(DATA_TEMPLATE,
-				bbox.getW(), bbox.getS(), bbox.getE(), bbox.getN(),
-				type.toString(), formatPlaces(places));
+				CoordUtils.format(bbox.getW(), 6),
+				CoordUtils.format(bbox.getS(), 6),
+				CoordUtils.format(bbox.getE(), 6),
+				CoordUtils.format(bbox.getN(), 6),
+				formatPlaces(places), type.toString());
+		System.out.println(data); // DEBUG
 		
 		// Credit: https://www.baeldung.com/java-httpclient-post
 		HttpClient client = HttpClient.newHttpClient();
 		HttpRequest request = HttpRequest.newBuilder()
 				.uri(URI.create(URL))
-				.header("Content-Type", "application/x-www-form-urlencoded")
-				.POST(BodyPublishers.ofString(URLEncoder
-						.encode(data, StandardCharsets.UTF_8)))
-				.timeout(Duration.ofSeconds(timeout))
+				.header("Content-Type", "application/json")
+				.POST(BodyPublishers.ofString(data))
+				.version(HttpClient.Version.HTTP_1_1)
 				.build();
 		
 		CompletableFuture<HttpResponse<String>> future = client
@@ -59,7 +64,7 @@ public class Request {
 		return future;
 	}
 	
-	public static Map<String, Double> handleResponse(
+	public static StreetEntry handleResponse(
 			CompletableFuture<HttpResponse<String>> future)
 					throws IOException {
 		HttpResponse<String> response;
@@ -72,6 +77,7 @@ public class Request {
 		}
 		
 		System.out.println(response.body()); // DEBUG
+		System.out.println("" + response.statusCode()); // DEBUG
 		if (response.statusCode() != 200) return null;
 		return Parser.parseStats(response.body());
 	}
