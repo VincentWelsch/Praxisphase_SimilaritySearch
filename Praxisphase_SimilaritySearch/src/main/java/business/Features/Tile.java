@@ -3,14 +3,14 @@ package business.Features;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.geotools.api.geometry.MismatchedDimensionException;
+import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
+import org.geotools.api.referencing.operation.TransformException;
 import org.geotools.geometry.Position2D;
-import org.geotools.referencing.CRS;
 import org.locationtech.jts.geom.Coordinate;
-import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
-import org.locationtech.jts.geom.Polygon;
 
 import business.CRS.CRSUtils;
 import business.Geo.Point;
@@ -85,7 +85,6 @@ public record Tile(CoordinateReferenceSystem crs, String id,
 			if (coord.x == pos0.x && coord.y == pos0.y) continue;
 			if (coord.x == pos1.x && coord.y == pos1.y) continue;
 			nodes.add(CRSUtils.toPos(crs, coord.x, coord.y));
-			System.out.println("Inter point " + coord.x + " " + coord.y);
 		}
 		return nodes;
 	}
@@ -148,5 +147,16 @@ public record Tile(CoordinateReferenceSystem crs, String id,
 		tiles[2] = new Tile(crs, id + "_Q3", outerX0, centerX, outerY0, centerY);
 		tiles[3] = new Tile(crs, id + "_Q4", centerX, outerX1, outerY0, centerY);
 		return tiles;
+	}
+	
+	public static Tile fromUtmCenterPoint(
+			String id, Position2D pos, double inradius)
+					throws MismatchedDimensionException,
+					TransformException, FactoryException {
+		Position2D utmPos = CRSUtils.geoToUtm(pos);
+		
+		return new Tile(CRSUtils.defaultUtm.crs, id,
+				utmPos.x-inradius, utmPos.x+inradius,
+				utmPos.y-inradius, utmPos.y+inradius);
 	}
 }

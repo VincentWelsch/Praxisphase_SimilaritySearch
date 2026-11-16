@@ -42,36 +42,37 @@ public class Landuse {
 	public static List<Position2D> clip(Tile tile, List<Position2D> nodes)
 			throws MismatchedDimensionException, TransformException,
 			FactoryException {
-		if (nodes == null || nodes.size() < 4)
+		List<Position2D> copy = new ArrayList<Position2D>(nodes);
+		if (copy == null || copy.size() < 4)
 			throw new IllegalArgumentException("Could not clip way: "
 					+ "Not enough nodes.");
-		if (CRSUtils.distanceInMeters(tile.crs(), nodes.get(0),
-				nodes.get(nodes.size()-1)) > 0.1)
+		if (CRSUtils.distanceInMeters(tile.crs(), copy.get(0),
+				copy.get(copy.size()-1)) > 0.1)
 			throw new IllegalArgumentException("Could not clip way: "
 					+ "No matching start and end nodes.");
 		
 		List<Position2D> inter;
 		List<Boolean> isInside = new ArrayList<Boolean>();
-		for (int j = 0; j < nodes.size(); j++) isInside.add(false);
-		isInside.set(0, tile.contains(nodes.get(0), true));
+		for (int j = 0; j < copy.size(); j++) isInside.add(false);
+		isInside.set(0, tile.contains(copy.get(0), true));
 		
 		// Insert nodes on tile border, remove the ones outside
 		int i = 0; // Note: for loops break when manipulating i
-		while (i < nodes.size()-1) {
+		while (i < copy.size()-1) {
 			// Check if points within tile
-			isInside.set(i+1, tile.contains(nodes.get(i+1), true));
+			isInside.set(i+1, tile.contains(copy.get(i+1), true));
 			if (isInside.get(i) && isInside.get(i+1)) {
 				i++; continue;
 			} 
 			
 			// Add intersections as new nodes
-			inter = tile.getIntersection(nodes.get(i),
-					nodes.get(i+1));
+			inter = tile.getIntersection(copy.get(i),
+					copy.get(i+1));
 			
 			// i and i+1 must not be corners (creates duplicates)
 			// Note: Check added to getIntersection()
-			nodes.addAll(i+1, inter);
-			for (int j = 0; j < nodes.size() - isInside.size();)
+			copy.addAll(i+1, inter);
+			for (int j = 0; j < copy.size() - isInside.size();)
 				isInside.add(i+1, true); // Update isInside
 			i += inter.size();
 			i++;
@@ -79,17 +80,16 @@ public class Landuse {
 		
 		// Get outside nodes closest to corners
 		for (Position2D corner: tile.getCorners()) {
-			if (CRSUtils.insidePolygon(corner, nodes)) { // Inside way?
-				System.out.println("Corner inside");
+			if (CRSUtils.insidePolygon(corner, copy)) { // Inside way?
 				int closest = 0;
 				double minDist = CRSUtils.distanceInMeters(
-						tile.crs(), nodes.get(closest), corner);
+						tile.crs(), copy.get(closest), corner);
 				double dist;
-				for (int j = 0; j < nodes.size(); j++) {
-					Position2D node = nodes.get(j);
+				for (int j = 0; j < copy.size(); j++) {
+					Position2D node = copy.get(j);
 					if (!tile.contains(node, true)) {
 						dist = CRSUtils.distanceInMeters(
-								tile.crs(), nodes.get(closest), corner);
+								tile.crs(), copy.get(closest), corner);
 						if (dist <= minDist) {
 							closest = j;
 							minDist = dist;
@@ -97,16 +97,16 @@ public class Landuse {
 					}
 				}
 				// Add corner node
-				nodes.add(closest, corner.clone());
+				copy.add(closest, corner.clone());
 				isInside.add(closest, true);
 			}		
 		}
 		
 		// Replace start
 		if (!isInside.get(0)) {
-			for (int j = 0; j < nodes.size(); j++) {
+			for (int j = 0; j < copy.size(); j++) {
 				if (isInside.get(j)) { // First inside as new start
-					nodes.add(nodes.get(j).clone());
+					copy.add(copy.get(j).clone());
 					isInside.add(true);
 					break;
 				}
@@ -114,9 +114,11 @@ public class Landuse {
 		}
 		
 		// Remove outside nodes
-		for (int j = nodes.size()-1; j >= 0; j--)
-			if (!isInside.get(j)) nodes.remove(j);
-		return nodes;
+		for (int j = copy.size()-1; j >= 0; j--) {
+			if (!isInside.get(j)) copy.remove(j);
+		}
+		
+		return copy;
 	}
 	
 	public static Map<String, LanduseEntry> getLanduse(
@@ -130,7 +132,7 @@ public class Landuse {
 		for (Way way: ways) {
 			if (way.type() != Way.Type.landuse
 					&& way.type() != Way.Type.natural)
-				continue;
+				continue wayloop;
 			// Landuse
 			String landuse = null;
 			for (Tag tag: way.tags()) {
@@ -140,13 +142,16 @@ public class Landuse {
 				}
 			}
 			
+			// Area
+			Polygon poly = CRSUtils.nodesToPolygon(clip(tile, way));
+			if (poly.isEmpty()) continue wayloop;
+			double area = poly.getArea();
+			if (area <= 0) continue wayloop;
+			
 			if (!landuseMap.containsKey(landuse))
 				landuseMap.put(landuse, new LanduseEntry(landuse));
 			LanduseEntry currEntry = landuseMap.get(landuse);
 			
-			// Area
-			Polygon poly = CRSUtils.nodesToPolygon(clip(tile, way));
-			double area = poly.getArea();
 			currEntry.addPolygon(poly);
 			currEntry.addArea(area);
 			// Note: Polygon could be used to calculate area ad hoc
@@ -155,9 +160,10 @@ public class Landuse {
 		}
 
 		// Landuse share
-		for (LanduseEntry landuseEntry: landuseMap.values())
-			landuseEntry.setAreaShare(
-					landuseEntry.getArea() / landuseTotal);
+		if (landuseTotal > 0)
+			for (LanduseEntry landuseEntry: landuseMap.values())
+				landuseEntry.setAreaShare(
+						landuseEntry.getArea() / landuseTotal);
 		
 		return landuseMap;
 	}

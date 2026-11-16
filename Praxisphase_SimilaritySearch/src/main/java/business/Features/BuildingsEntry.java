@@ -1,5 +1,6 @@
 package business.Features;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -8,12 +9,14 @@ import java.util.Map;
 
 import org.locationtech.jts.geom.Polygon;
 
-public class BuildingsEntry {
+public class BuildingsEntry extends FeatureEntry implements Serializable{
+	private static final long serialVersionUID = 1L;
 	public final String FORMAT_HEAD = "";
 	
 	// Note: poly was added retrospectively to get buildings per landuse
 	// area and circ are saved redundantly for faster sorting
-	public record Build(Polygon poly, double area, double circ) {}
+	public record Build(Polygon poly, double area, double circ)
+		implements Serializable {}
 	private List<Build> builds = new ArrayList<Build>();
 	
 	public void addBuild(Polygon poly, double area, double circ) {
@@ -162,4 +165,8 @@ public class BuildingsEntry {
 	 * @return String
 	 */
 	public String fomrat() { return format(", ", ";"); }
+	
+	public BuildingsEntry() {
+		super(EntryType.building);
+	}
 }

@@ -1,5 +1,6 @@
 package business.Features;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,7 +11,8 @@ import org.locationtech.jts.geom.Polygon;
 
 import business.Features.BuildingsEntry.Build;
 
-public class LanduseEntry {
+public class LanduseEntry extends FeatureEntry implements Serializable{
+	private static final long serialVersionUID = 1L;
 	private Landuse.Type type = Landuse.Type.undefined;
 	private List<Polygon> polygons = new ArrayList<Polygon>();
 	private double area = Double.NaN;
@@ -41,7 +43,11 @@ public class LanduseEntry {
 		if (!Double.isFinite(area) || area < 0)
 			throw new IllegalArgumentException(
 					"Could not add area of landuse entry: Invalid area.");
-		setArea(this.area + area);
+		if (!Double.isFinite(this.area)) {
+			setArea(area);
+		} else {
+			setArea(this.area + area);
+		}
 	}
 	
 	// Checking buildings
@@ -89,11 +95,13 @@ public class LanduseEntry {
 	
 	// Constructors
 	public LanduseEntry(String type, double area, double areaShare) {
+		super(EntryType.landuse);
 		this.type = Landuse.Type.fromString(type);
 		setArea(area); setAreaShare(areaShare);
 	}
 	
 	public LanduseEntry(String type) {
+		super(EntryType.landuse);
 		this.type = Landuse.Type.fromString(type);
 	}
 }

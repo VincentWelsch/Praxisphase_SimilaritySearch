@@ -47,6 +47,8 @@ services:
       # - OVERPASS_PLANET_URL="https://download.geofabrik.de/europe/germany/nordrhein-westfalen-latest.osm.pbf"
       # - OVERPASS_DIFF_URL="https://download.geofabrik.de/europe/germany/nordrhein-westfalen-updates"
       - OVERPASS_RULES_LOAD=10
+      - OVERPASS_RATE_LIMIT=no
+      - OVERPASS_ALLOW_DUPLICATE_QUERIES=yes
       - OVERPASS_COMPRESSION=gz
       - OVERPASS_UPDATE_SLEEP=43200
       - OVERPASS_PLANET_PREPROCESS=>-

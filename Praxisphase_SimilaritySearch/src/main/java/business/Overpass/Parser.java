@@ -136,6 +136,7 @@ public class Parser {
 				if (!CoordUtils.isValid(lat, lon)) continue;
 				wayNodes.add(new Position2D(CRSUtils.defaultGeo.crs, lon, lat));
 			}
+			if (wayNodes.isEmpty()) continue;
 			
 			// Tags
 			wayTags = new ArrayList<Tag>();

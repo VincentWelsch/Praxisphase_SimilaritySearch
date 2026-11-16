@@ -1,8 +1,11 @@
 package bt;
 
 import java.io.IOException;
+import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutionException;
 
 import org.geotools.api.geometry.MismatchedDimensionException;
 import org.geotools.api.referencing.FactoryException;
@@ -14,7 +17,10 @@ import org.locationtech.jts.geom.Polygon;
 import business.CRS.CRSUtils;
 import business.Features.Building;
 import business.Features.BuildingsEntry;
+import business.Features.EntryType;
+import business.Features.FeaturesIO;
 import business.Features.Landuse;
+import business.Features.LanduseEntry;
 import business.Features.Street;
 import business.Features.StreetEntry;
 import business.Features.Tile;
@@ -22,6 +28,11 @@ import business.Geo.BoundingBox;
 import business.Geo.CoordUtils;
 import business.Geo.Tag;
 import business.Geo.Way;
+import business.Overpass.Element.Area;
+import business.Overpass.Element.Type;
+import business.Overpass.Parser;
+import business.Overpass.Request;
+import business.Overpass.Request.ResponseUsage;
 
 public class FeaturesTest {
 	private static void crsUtilsSysFactoryTest() {
@@ -38,12 +49,6 @@ public class FeaturesTest {
 				+ (Landuse.Type.fromString("industrial") == Landuse.Type.undefined));
 		System.out.println("Landuse wood is undefined? "
 				+ (Landuse.Type.fromString("wood") == Landuse.Type.undefined));
-	}
-	
-	private static void getIntersectionTest() {
-		CoordinateReferenceSystem crs = CRSUtils.defaultUtm.crs;
-		Tile tile = new Tile(crs, "test_tile", 1000.0, 1010.0, 1000.0, 1010.0);
-		
 	}
 	
 	private static void printShape(Tile tile, List<Position2D> shape) {
@@ -166,7 +171,7 @@ public class FeaturesTest {
 		}
 	}
 
-	private static void getBuildingsEntryTest() {
+	private static BuildingsEntry getBuildingsEntryTest() {
 		CoordinateReferenceSystem crs = CRSUtils.defaultUtm.crs;
 		
 		Tile tile = new Tile(crs, "test_tile", 1000.0, 1010.0, 1000.0, 1010.0);
@@ -235,12 +240,14 @@ public class FeaturesTest {
 			System.out.println("BE var circ: " + be.getVarCirc());
 			System.out.println("BE keys:  " + be.formatKeys(", ", ";"));
 			System.out.println("BE vals:  " + be.format(", ", ";"));
+			return be;
 		} catch (Exception e) {
 			e.printStackTrace();
+			return null;
 		}
 	}
 	
-	private static void getStreetEntryTest() {
+	private static StreetEntry getStreetEntryTest() {
 		BoundingBox bbox = new BoundingBox(CoordUtils
 				.getBoundingBoxMeters(51.1856420, 7.0568702, 50));
 		List<String> places = new ArrayList<String>();
@@ -248,8 +255,88 @@ public class FeaturesTest {
 		try {
 			StreetEntry entry = Street.getStreetEntry(bbox, places);
 			System.out.println("" + entry.getCircuityAvg());
+			return entry;
 		} catch (IOException e) {
 			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		return null;
+	}
+	
+	private static void featureIOBuildingTest(BuildingsEntry be) {
+		double[] bbox = CoordUtils
+				.getBoundingBoxMeters(51.1541956, 6.9927131, 100);
+		Tile tile = new Tile(
+				CRSUtils.defaultGeo.crs, "test",
+				bbox[1], bbox[3], // x0, x1
+				bbox[0], bbox[2]); // y0, y1
+		
+		try {
+			System.out.println("Area: " + be.getArea());
+			FeaturesIO.entryToFile(EntryType.building, be, tile);
+			BuildingsEntry input = (BuildingsEntry) FeaturesIO.entryFromFile(EntryType.building, tile);
+			System.out.println("Area from input: " + input.getArea());
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+	}
+	
+	private static void featureIOStreetTest(StreetEntry se) {
+		double[] bbox = CoordUtils
+				.getBoundingBoxMeters(51.1541956, 6.9927131, 100);
+		Tile tile = new Tile(
+				CRSUtils.defaultGeo.crs, "test",
+				bbox[1], bbox[3], // x0, x1
+				bbox[0], bbox[2]); // y0, y1
+		
+		try {
+			System.out.println("Edge length: " + se.getEdgeLengthTotal());
+			FeaturesIO.entryToFile(EntryType.street, se, tile);
+			StreetEntry input = (StreetEntry) FeaturesIO.entryFromFile(EntryType.street, tile);
+			System.out.println("Edge length from input: " + input.getEdgeLengthTotal());
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+	}
+	
+	private static LanduseEntry getLanduseEntryTest() {
+		try {
+			BoundingBox bbox = BoundingBox.fromMeters(51.1541956, 6.9927131, 200.0);
+			Position2D geoPos = CRSUtils.toGeoPos(51.1541956, 6.9927131);
+			Tile tile = Tile.fromUtmCenterPoint("test", geoPos, 200.0);
+			System.out.println(tile.x0() + " " + tile.x1());
+			System.out.println(tile.y0() + " " + tile.y1());
+			
+			List<Way> ways;
+			Map<String, LanduseEntry> landuseEntries;
+			
+			Request req = new Request();
+			req.addSearchArea("Solingen");
+			req.setBoundingBox(bbox.toArray());
+			req.addElement(Type.way, Area.bbox, new Tag("landuse"));
+			
+			HttpResponse<String> res = Request.sendRequest(req.buildQuery(90), 90).get();
+			
+			ways = Parser.parseWays(res.body());
+			landuseEntries = Landuse.getLanduse(tile, ways);
+			return landuseEntries.get(Landuse.Type.residential.toString());
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+		return null;
+	}
+	
+	private static void featureIOLanduseTest(LanduseEntry le) {
+		try {
+			Position2D geoPos = CRSUtils.toGeoPos(51.1541956, 6.9927131);
+			Tile tile = Tile.fromUtmCenterPoint("test", geoPos, 200.0);
+			
+			System.out.println("Area: " + le.getArea());
+			FeaturesIO.entryToFile(EntryType.landuse, le, tile);
+			LanduseEntry input = (LanduseEntry) FeaturesIO
+					.entryFromFile(EntryType.landuse, Landuse.Type.residential, tile);
+			System.out.println("Area from input: " + input.getArea());
+		} catch (Exception e) {
 			e.printStackTrace();
 		}
 	}
@@ -263,11 +350,20 @@ public class FeaturesTest {
 		landuseClipTest();*/
 		
 		/*System.out.println("--- containsMajorityTest() ---");
-		containsMajorityTest();
-		System.out.println("--- getBuildingsEntryTest() ---");
-		getBuildingsEntryTest();*/
+		containsMajorityTest();*/
+		
+		/*System.out.println("--- getBuildingsEntryTest() ---");
+		BuildingsEntry be = getBuildingsEntryTest();
+		System.out.println("--- featureIOBuildingTest() ---");
+		featureIOBuildingTest(be);
 		System.out.println("--- getStreetEntryTest() ---");
-		getStreetEntryTest();
+		StreetEntry se = getStreetEntryTest();
+		System.out.println("--- featureIOStreetTest() ---");
+		featureIOStreetTest(se);*/
+		System.out.println("--- getLanduseEntryTest() ---");
+		LanduseEntry le = getLanduseEntryTest();
+		System.out.println("--- featureIOLanduseTest() ---");
+		featureIOLanduseTest(le);
 	}
 
 }

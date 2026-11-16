@@ -1,9 +1,11 @@
 package business.Features;
 
+import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
 
-public class StreetEntry {
+public class StreetEntry extends FeatureEntry implements Serializable {
+	private static final long serialVersionUID = 1L;
 	/**
 	 * Used in combination with Stat. Tells whether a Stat is of type
 	 * int, double, Map&ltInteger, Integer&gt, or Map&ltInteger, Double&gt.
@@ -355,5 +357,9 @@ public class StreetEntry {
 	public void setStreetsPerNodeProportions(Map<Integer, Double> streetsPerNodeProportions) {
 		if (streetsPerNodeProportions.isEmpty()) return;
 		this.streetsPerNodeProportions = streetsPerNodeProportions;
+	}
+	
+	public StreetEntry() {
+		super(EntryType.street);
 	}
 }
