@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
-import business.Geo.BoundingBox;
+import business.Geo.UserBoundingBox;
 import business.Geo.CoordUtils;
 import business.Geo.Point;
 import business.Geo.Tag;
@@ -23,8 +23,9 @@ import business.Overpass.Element.Type;
 import business.Overpass.Parser.ParsedPoints;
 
 public class Request {
+	// Note: Breaking Java conventions so enums can easily be used as Strings for requests.
 	public enum OutType { bb, body, geom, json; }
-	public enum ResponseUsage { store, bbox; }
+	public enum ResponseUsage { parseWays, pointToBounds, none; }
 	
 	final private static String URL = "http://localhost:12345/api/interpreter"; // TODO: .env
 	private double[] boundingBox = null;
@@ -229,7 +230,7 @@ public class Request {
 	 * @return bounding box
 	 * @throws IOException 
 	 */
-	static public BoundingBox queryAreaBBox(String[] searchArea, int timeout)
+	static public UserBoundingBox queryAreaBBox(String[] searchArea, int timeout)
 			throws IOException {
 		Request request = new Request();
 		for (String area: searchArea) request.addSearchArea(area);
@@ -239,7 +240,7 @@ public class Request {
 		// Extract points with coords
 		ParsedPoints pp = (ParsedPoints) handleResponse(
 				sendRequest(request.buildQuery(timeout), timeout),
-				ResponseUsage.bbox);
+				ResponseUsage.pointToBounds);
 		if (pp == null)
 			throw new IOException("Failed to query area bounding box"
 					+ ": Empty response");
@@ -260,9 +261,16 @@ public class Request {
 			bbox[3] = Math.max(bbox[3], point.lon()); // East
 		}
 		
-		return new BoundingBox(bbox);
+		return new UserBoundingBox(bbox);
 	}
 	
+	/** Gets and processes the body of a furutre response.
+	 * 
+	 * @param future
+	 * @param usage
+	 * @return ParsedPoints, List&ltWay&gt, or HttpResponse&tlString&gt
+	 * @throws IOException
+	 */
 	public static Object handleResponse(
 			CompletableFuture<HttpResponse<String>> future,
 			ResponseUsage usage) throws IOException {
@@ -278,12 +286,13 @@ public class Request {
 		// System.out.println(response.body()); // DEBUG
 		if (response.statusCode() != 200) return null;
 		switch (usage) {
-		case bbox: // Get bbox containing all points
+		case pointToBounds: // Get bbox containing all points
 			return Parser.parsePoints(response.body());
+		case parseWays:
+			return Parser.parseWays(response.body());
 		default:
-			break;
+			return response;
 		}
-		return null;
 	}
 	
 	public Request() {}

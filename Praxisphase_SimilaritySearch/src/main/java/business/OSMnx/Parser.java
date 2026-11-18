@@ -13,6 +13,7 @@ import business.Features.StreetEntry.Stat;
 import business.Features.StreetEntry.StatType;
 
 public class Parser {
+	// TODO: Make env
 	private static final ObjectMapper MAPPER = new ObjectMapper();
 	private static final boolean SKIP_MAPS = false;
 	

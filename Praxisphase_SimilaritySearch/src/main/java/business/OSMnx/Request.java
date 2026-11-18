@@ -15,7 +15,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 import business.Features.StreetEntry;
-import business.Geo.BoundingBox;
+import business.Geo.UserBoundingBox;
 import business.Geo.CoordUtils;
 
 public class Request {
@@ -31,7 +31,7 @@ public class Request {
 			+ "    \"network_type\": \"%s\"\n"
 			+ "}";
 	
-	private static String formatPlaces(List<String> places) {
+	public static String formatPlaces(List<String> places) {
 		if (places == null || places.isEmpty()) return "[]";
 		String line = "[";
 		for (int i = 0; i < places.size()-1; i++)
@@ -41,14 +41,13 @@ public class Request {
 	}
 	
 	public static CompletableFuture<HttpResponse<String>> sendRequest(
-			BoundingBox bbox, List<String> places, NetworkType type, int timeout) {
+			UserBoundingBox bbox, String places, NetworkType type, int timeout) {
 		String data = String.format(DATA_TEMPLATE,
 				CoordUtils.format(bbox.getW(), 6),
 				CoordUtils.format(bbox.getS(), 6),
 				CoordUtils.format(bbox.getE(), 6),
 				CoordUtils.format(bbox.getN(), 6),
-				formatPlaces(places), type.toString());
-		System.out.println(data); // DEBUG
+				places, type.toString());
 		
 		// Credit: https://www.baeldung.com/java-httpclient-post
 		HttpClient client = HttpClient.newHttpClient();
@@ -66,18 +65,13 @@ public class Request {
 	
 	public static StreetEntry handleResponse(
 			CompletableFuture<HttpResponse<String>> future)
-					throws IOException {
+					throws IOException, InterruptedException,
+					ExecutionException {
 		HttpResponse<String> response;
-		try {
-			response = future.get();
-		} catch (ExecutionException | InterruptedException e) {
-			// TODO: Notify via GUI
-			e.printStackTrace();
-			return null;
-		}
+		response = future.get();
 		
 		System.out.println(response.body()); // DEBUG
-		System.out.println("" + response.statusCode()); // DEBUG
+		System.out.println(response.statusCode()); // DEBUG
 		if (response.statusCode() != 200) return null;
 		return Parser.parseStats(response.body());
 	}

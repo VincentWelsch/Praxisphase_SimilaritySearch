@@ -138,9 +138,10 @@ public class CoordUtils {
      * @param longitude
      * @param inradius in meters
      * @return bounding box
+     * @throws TransformException 
      */
     public static double[] getBoundingBoxMeters(
-    		double latitude, double longitude, double inradius) {
+    		double latitude, double longitude, double inradius) throws TransformException {
     	validate(latitude, longitude);
     	if (Math.abs(latitude) > 89.9)
     		throw new IllegalArgumentException(
@@ -149,18 +150,7 @@ public class CoordUtils {
     		throw new IllegalArgumentException(
     				"Invalid inradius: Inradius can not be 0");
     	
-    	double[] boundingBox = new double[] {0.0, 0.0, 0.0, 0.0};
-    	
-    	// South & north
-    	double deltaLat = Math.abs(metersToLat(inradius));
-    	boundingBox[0] = (latitude - deltaLat) % MAX_LATITUDE;
-    	boundingBox[2] = (latitude + deltaLat) % MAX_LATITUDE;
-    	// West & east
-    	double deltaLon = inradius / (111_412.84 * Math.cos(Math.toRadians(latitude)));
-    	boundingBox[1] = normalizeLongitude(longitude - deltaLon);
-    	boundingBox[3] = normalizeLongitude(longitude + deltaLon);
-    	
-    	return boundingBox;
+    	return UserBoundingBox.fromMeters(latitude, longitude, inradius).toArray();
     }
     
     public static double metersToLat(double meters) {
@@ -204,32 +194,21 @@ public class CoordUtils {
      */
     public static boolean isWithinBounds(
     		double latitude, double longitude,
-    		boolean inclusive, double[] boundingBox) {
+    		boolean includeMax, double[] boundingBox) {
     	validate(latitude, longitude);
     	validateBoundingBox(boundingBox);
     	if (latitude >= boundingBox[0]
 				&& (latitude < boundingBox[2]
-						|| (inclusive && latitude == boundingBox[2]))
+						|| (includeMax && latitude == boundingBox[2]))
 				&& longitude >= boundingBox[1]
 				&& (longitude < boundingBox[3]
-						|| (inclusive && longitude == boundingBox[3])))
+						|| (includeMax && longitude == boundingBox[3])))
 			return true;
 		return false;
     }
     
-    public static double[] getCenter(BoundingBox bbox) {
-    	if (!bbox.isValid())
-			throw new IllegalArgumentException("Failed to get center: "
-					+ "Invalid bounding box");
-		double centerLat = bbox.getS() + (bbox.getN() - bbox.getS()) / 2;
-		double centerLon = 
-				CoordUtils.normalizeLongitude(bbox.getW() + CoordUtils
-						.deltaLongitude(bbox.getW(), bbox.getE()) / 2);
-		if (!CoordUtils.isValid(centerLat, centerLon))
-			throw new IllegalArgumentException("Failed to get center: "
-					+ "Invalid center point");
-		
-		return new double[] {centerLat, centerLon};
+    public static Position2D getCenter(UserBoundingBox bbox) {
+		return bbox.getCenter();
 	}
     
     /** Calculates the distance between two points in

@@ -121,11 +121,14 @@ public class Landuse {
 		return copy;
 	}
 	
-	public static Map<String, LanduseEntry> getLanduse(
+	public static Map<Landuse.Type, LanduseEntry> getLanduse(
 			Tile tile, List<Way> ways) throws MismatchedDimensionException,
 			TransformException, FactoryException {
-		Map<String, LanduseEntry> landuseMap;
-		landuseMap = new HashMap<String, LanduseEntry>();
+		if (ways == null) throw new IllegalArgumentException(
+				"Could not get Landuse: Empty ways.");
+		
+		Map<Landuse.Type, LanduseEntry> landuseMap;
+		landuseMap = new HashMap<Landuse.Type, LanduseEntry>();
 		double landuseTotal = 0.0;
 		
 		wayloop:
@@ -134,10 +137,10 @@ public class Landuse {
 					&& way.type() != Way.Type.natural)
 				continue wayloop;
 			// Landuse
-			String landuse = null;
+			Landuse.Type landuse = null;
 			for (Tag tag: way.tags()) {
 				if (tag.match("landuse") || tag.match("natural")) {
-					landuse = tag.getValue();
+					landuse = Landuse.Type.fromString(tag.getValue());
 					if (landuse == null) continue wayloop;
 				}
 			}

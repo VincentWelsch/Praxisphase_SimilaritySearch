@@ -100,8 +100,8 @@ public class LanduseEntry extends FeatureEntry implements Serializable{
 		setArea(area); setAreaShare(areaShare);
 	}
 	
-	public LanduseEntry(String type) {
+	public LanduseEntry(Landuse.Type type) {
 		super(EntryType.landuse);
-		this.type = Landuse.Type.fromString(type);
+		this.type = type;
 	}
 }

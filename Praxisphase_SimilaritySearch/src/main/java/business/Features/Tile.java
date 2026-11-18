@@ -16,7 +16,7 @@ import business.CRS.CRSUtils;
 import business.Geo.Point;
 
 // Inner class
-public record Tile(CoordinateReferenceSystem crs, String id,
+public record Tile(CoordinateReferenceSystem crs, String id, // Usually UTM
 		double x0, double x1, double y0, double y1) {
 	
 	public boolean contains(double x, double y, boolean inclusive) {
@@ -149,7 +149,7 @@ public record Tile(CoordinateReferenceSystem crs, String id,
 		return tiles;
 	}
 	
-	public static Tile fromUtmCenterPoint(
+	public static Tile fromGeoCenterPoint(
 			String id, Position2D pos, double inradius)
 					throws MismatchedDimensionException,
 					TransformException, FactoryException {

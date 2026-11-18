@@ -1,8 +1,10 @@
 package business.CRS;
 
+import java.awt.geom.Point2D;
 import java.util.List;
 
 import org.geotools.api.geometry.MismatchedDimensionException;
+import org.geotools.api.geometry.Position;
 import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.NoSuchAuthorityCodeException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
@@ -106,6 +108,27 @@ public class CRSUtils {
 	public static GeodeticCalculator getCalc(
 			CoordinateReferenceSystem crs) {
 		return new GeodeticCalculator(crs);
+	}
+	
+	/** Gets a position by distance. 
+	 * 
+	 * @param startingPos
+	 * @param azimuth (0 for N, 90 for E, 180 für S, 270 für W)
+	 * @param meters
+	 * @param crs
+	 * @return
+	 * @throws TransformException
+	 */
+	public static Position2D posFromDirection(
+			Position2D startingPos, 
+			double azimuth, double meters,
+			CoordinateReferenceSystem crs) 
+					throws TransformException {
+		GeodeticCalculator calc = getCalc(crs);
+		calc.setStartingPosition(startingPos);
+		calc.setDirection(azimuth, meters);
+		Point2D pos = calc.getDestinationGeographicPoint();
+		return new Position2D(crs, pos.getX(), pos.getY());
 	}
 	
 	public static double distanceInMeters(

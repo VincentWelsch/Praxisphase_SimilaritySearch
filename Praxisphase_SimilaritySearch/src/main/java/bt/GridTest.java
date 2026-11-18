@@ -2,13 +2,13 @@ package bt;
 
 import business.CRS.CRSUtils;
 import business.Features.Grid;
-import business.Geo.BoundingBox;
+import business.Geo.UserBoundingBox;
 import business.Overpass.Request;
 
 public class GridTest {
 	private static void rasterizeTest() {
 		try {
-			BoundingBox bbox = Request
+			UserBoundingBox bbox = Request
 					.queryAreaBBox(new String[] {"Solingen"}, 90);
 			
 			Grid grid = new Grid(1000, 1000, CRSUtils.defaultUtm.crs, bbox);
@@ -26,6 +26,7 @@ public class GridTest {
 	}
 	
 	public static void main(String[] args) {
+		System.setProperty("org.geotools.referencing.forceXY", "true");
 		System.out.println("--- rasterizeTest() ---");
 		rasterizeTest();
 	}

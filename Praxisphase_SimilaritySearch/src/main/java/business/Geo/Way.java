@@ -12,7 +12,7 @@ import org.locationtech.jts.geom.Polygon;
 
 import business.CRS.CRSUtils;
 
-public record Way(String id, Type type, BoundingBox bounds,
+public record Way(String id, Type type, UserBoundingBox bounds,
 		List<Position2D> nodes, List<Tag> tags) {
 	public enum Type { street, building, landuse, natural, undefined }
 	

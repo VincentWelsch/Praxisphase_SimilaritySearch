@@ -7,3 +7,4 @@ networkx
 pyproj
 pydantic
 typing-extensions
+scipy

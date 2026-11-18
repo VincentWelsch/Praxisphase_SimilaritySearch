@@ -36,11 +36,15 @@ public class OverpassRequestTest {
 		
 		Request request2 = new Request();
 		
+		try {
 		request2.setBoundingBox(CoordUtils.getBoundingBoxMeters(51.0, 7.0, 1000));
 		request2.addElement(Type.way, Area.bbox, "highway");
 		System.out.print("One element (bbox):\n" + request2.formatElements());
 		request2.addElement(Type.way, Area.bbox, "building", "yes");
 		System.out.print("Two elements (bbox):\n" + request2.formatElements());
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
 	}
 	
 	private static void buildQueryTest() {
@@ -53,20 +57,19 @@ public class OverpassRequestTest {
 	}
 	
 	private static void sendRequestTest(Area which) {
-		Request request = new Request();
-		if (which == Area.geocode) {
-			String[] searchArea = new String[] {"Solingen"};
-			for (String area: searchArea) request.addSearchArea(area);
-			request.addElement(Type.nwr, Area.geocode, "tourism", "museum");
-		} else {
-			request.setBoundingBox(CoordUtils.getBoundingBoxMeters(51.162639, 7.016780, 50));
-			request.addElement(Type.way, Area.bbox, "highway");
-		}
 		try {
+			Request request = new Request();
+			if (which == Area.geocode) {
+				String[] searchArea = new String[] {"Solingen"};
+				for (String area: searchArea) request.addSearchArea(area);
+				request.addElement(Type.nwr, Area.geocode, "tourism", "museum");
+			} else {
+				request.setBoundingBox(CoordUtils.getBoundingBoxMeters(51.162639, 7.016780, 50));
+				request.addElement(Type.way, Area.bbox, "highway");
+			}
 			System.out.println(Request.sendRequest(
 					request.buildQuery(90), 90).get().body());
-		} catch (InterruptedException | ExecutionException e) {
-			// TODO Auto-generated catch block
+		} catch (Exception e) {
 			e.printStackTrace();
 		}
 	}
@@ -79,12 +82,12 @@ public class OverpassRequestTest {
 							.queryAreaBBox(searchArea, 30)
 							.format());
 		} catch (IOException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
 	}
 	
 	public static void main(String[] args) {
+		System.setProperty("org.geotools.referencing.forceXY", "true");
 		System.out.println("--- formatBoundingBoxTest() ---");
 		formatBoundingBoxTest();
 		System.out.println("--- formatSearchAreaTest() ---");

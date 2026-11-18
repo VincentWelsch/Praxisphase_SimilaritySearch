@@ -9,13 +9,13 @@ import org.geotools.api.referencing.operation.TransformException;
 import org.geotools.geometry.Position2D;
 
 import business.CRS.CRSUtils;
-import business.Geo.BoundingBox;
+import business.Geo.UserBoundingBox;
 import business.Geo.Way;
 
 public class Grid {
 	// Grid class
 	public Tile[][] tiles;
-	public Map<Tile, Way> tileMap;
+	public Tile[][][] subTiles;
 	private double tileWidth;
 	private double tileHeight;
 	private Position2D boundsStart;
@@ -45,20 +45,18 @@ public class Grid {
 	// Using EPSG:25832 (ETRS89/UTM zone 32N)
 	public Grid(double tileWidth, double tileHeight,
 			CoordinateReferenceSystem crs,
-			BoundingBox bounds) throws MismatchedDimensionException,
+			UserBoundingBox bounds) throws MismatchedDimensionException,
 			TransformException, FactoryException {
-		if (!bounds.isValid()) throw new IllegalArgumentException(
-					"Failed to generate grid: Invalid bounding box");
 		this.tileWidth = tileWidth;
 		this.tileHeight = tileHeight;
 		
-		// Transform bounding box to EPSG:25832
-		boundsStart = new Position2D(CRSUtils.defaultGeo.crs,
-				bounds.getS(), bounds.getW());
-		boundsStart = CRSUtils.geoToUtm(boundsStart);
-		boundsEnd = new Position2D(CRSUtils.defaultGeo.crs,
-				bounds.getN(), bounds.getE());
-		boundsEnd = CRSUtils.geoToUtm(boundsEnd);
+		
+		// Transform bounding box to UTM
+		UserBoundingBox bbox = UserBoundingBox
+				.fromSuper(bounds.toBounds(CRSUtils.defaultUtm.crs));
+		
+		boundsStart = (Position2D) bbox.getLowerCorner();
+		boundsEnd = (Position2D) bbox.getUpperCorner();
 		
 		// Get grid containing entire bounding box
 		gridStart = new Position2D(CRSUtils.defaultUtm.crs);
@@ -71,16 +69,27 @@ public class Grid {
 		// Generate tiles
 		int xCount = (int) ((gridEnd.x - gridStart.x) / tileWidth);
 		int yCount = (int) ((gridEnd.y - gridStart.y) / tileHeight);
+		
+		 // DEBUG
+		System.out.println(bounds.getWidthInMeters());
+		System.out.println(bounds.getHeightInMeters());
+		System.out.println("xCount: " + xCount);
+		System.out.println("yCount: " + yCount);
+		System.out.println("gridStart: " + gridStart.toString());
+		System.out.println("gridEnd: " + gridEnd.toString());
+		
 		tiles = new Tile[xCount][yCount];
+		subTiles = new Tile[xCount][yCount][4];
 		
 		for (int i = 0; i < xCount; i++) {
 			double x0 = gridStart.x + i * tileWidth;
 			double x1 = x0 + tileWidth;
 			for (int j = 0; j < yCount; j++) {
-				String id = "tile_" + i + "_" + j;
 				double y0 = gridStart.y + j * tileHeight;
 				double y1 = y0 + tileHeight;
+				String id = "tile_" + (int) (x0)+ "_" + (int) (y0);
 				tiles[i][j] = new Tile(crs, id, x0, x1, y0, y1);
+				subTiles[i][j] = tiles[i][j].getOverlap();
 			}
 		}
 	}

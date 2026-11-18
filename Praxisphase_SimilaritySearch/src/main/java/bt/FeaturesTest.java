@@ -24,10 +24,11 @@ import business.Features.LanduseEntry;
 import business.Features.Street;
 import business.Features.StreetEntry;
 import business.Features.Tile;
-import business.Geo.BoundingBox;
+import business.Geo.UserBoundingBox;
 import business.Geo.CoordUtils;
 import business.Geo.Tag;
 import business.Geo.Way;
+import business.OSMnx.Request.NetworkType;
 import business.Overpass.Element.Area;
 import business.Overpass.Element.Type;
 import business.Overpass.Parser;
@@ -185,7 +186,7 @@ public class FeaturesTest {
 			shape0.add(CRSUtils.utmToGeo(new Position2D(crs, 1003.0, 1010.0))); // Top right
 			shape0.add(CRSUtils.utmToGeo(new Position2D(crs, 999.0, 1010.0))); // Top left
 			shape0.add(CRSUtils.utmToGeo(new Position2D(crs, 999.0, 1006.0))); // Repeat
-			BoundingBox bounds0 = new BoundingBox();
+			UserBoundingBox bounds0 = new UserBoundingBox(new double[] {0,0,0,0});
 			List<Tag> tags0 = new ArrayList<Tag>();
 			tags0.add(new Tag("building", "yes"));
 			
@@ -196,7 +197,7 @@ public class FeaturesTest {
 			shape1.add(CRSUtils.utmToGeo(new Position2D(crs, 1005.0, 1005.0))); // Top right
 			shape1.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1005.0))); // Top left
 			shape1.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1000.0))); // Repeat
-			BoundingBox bounds1 = new BoundingBox();
+			UserBoundingBox bounds1 = new UserBoundingBox(new double[] {0,0,0,0});
 			List<Tag> tags1 = new ArrayList<Tag>();
 			tags1.add(new Tag("building", "yes"));
 			
@@ -207,7 +208,7 @@ public class FeaturesTest {
 			shape2.add(CRSUtils.utmToGeo(new Position2D(crs, 1004.0, 1006.0))); // Top right
 			shape2.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1006.0))); // Top left
 			shape2.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1000.0))); // Repeat
-			BoundingBox bounds2 = new BoundingBox();
+			UserBoundingBox bounds2 = new UserBoundingBox(new double[] {0,0,0,0});
 			List<Tag> tags2 = new ArrayList<Tag>();
 			// tags2.add(new Tag("building", "yes"));
 			
@@ -218,7 +219,7 @@ public class FeaturesTest {
 			shape3.add(CRSUtils.utmToGeo(new Position2D(crs, 1004.0, 1004.0))); // Top right
 			shape3.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1004.0))); // Top left
 			shape3.add(CRSUtils.utmToGeo(new Position2D(crs, 1000.0, 1000.0))); // Repeat
-			BoundingBox bounds3 = new BoundingBox();
+			UserBoundingBox bounds3 = new UserBoundingBox(new double[] {0,0,0,0});
 			List<Tag> tags3 = new ArrayList<Tag>();
 			tags3.add(new Tag("building", "yes"));
 			
@@ -248,15 +249,17 @@ public class FeaturesTest {
 	}
 	
 	private static StreetEntry getStreetEntryTest() {
-		BoundingBox bbox = new BoundingBox(CoordUtils
-				.getBoundingBoxMeters(51.1856420, 7.0568702, 50));
-		List<String> places = new ArrayList<String>();
-		places.add("Solingen, Nordrhein-Westfalen, Germany");
+		UserBoundingBox bbox;
 		try {
-			StreetEntry entry = Street.getStreetEntry(bbox, places);
-			System.out.println("" + entry.getCircuityAvg());
+			bbox = UserBoundingBox.fromMeters(51.1856420, 7.0568702, 50);
+		
+			List<String> places = new ArrayList<String>();
+			places.add("Solingen");
+			StreetEntry entry = Street.getStreetEntry(bbox, business.OSMnx.Request
+					.formatPlaces(places), NetworkType.drive);
+			// System.out.println("" + entry.getCircuityAvg());
 			return entry;
-		} catch (IOException e) {
+		} catch (Exception e) {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
@@ -264,14 +267,14 @@ public class FeaturesTest {
 	}
 	
 	private static void featureIOBuildingTest(BuildingsEntry be) {
-		double[] bbox = CoordUtils
-				.getBoundingBoxMeters(51.1541956, 6.9927131, 100);
-		Tile tile = new Tile(
-				CRSUtils.defaultGeo.crs, "test",
-				bbox[1], bbox[3], // x0, x1
-				bbox[0], bbox[2]); // y0, y1
-		
 		try {
+			double[] bbox = CoordUtils
+					.getBoundingBoxMeters(51.1541956, 6.9927131, 100);
+			Tile tile = new Tile(
+					CRSUtils.defaultGeo.crs, "test",
+					bbox[1], bbox[3], // x0, x1
+					bbox[0], bbox[2]); // y0, y1
+			
 			System.out.println("Area: " + be.getArea());
 			FeaturesIO.entryToFile(EntryType.building, be, tile);
 			BuildingsEntry input = (BuildingsEntry) FeaturesIO.entryFromFile(EntryType.building, tile);
@@ -282,14 +285,14 @@ public class FeaturesTest {
 	}
 	
 	private static void featureIOStreetTest(StreetEntry se) {
-		double[] bbox = CoordUtils
-				.getBoundingBoxMeters(51.1541956, 6.9927131, 100);
-		Tile tile = new Tile(
-				CRSUtils.defaultGeo.crs, "test",
-				bbox[1], bbox[3], // x0, x1
-				bbox[0], bbox[2]); // y0, y1
-		
 		try {
+			double[] bbox = CoordUtils
+					.getBoundingBoxMeters(51.1541956, 6.9927131, 100);
+			Tile tile = new Tile(
+					CRSUtils.defaultGeo.crs, "test",
+					bbox[1], bbox[3], // x0, x1
+					bbox[0], bbox[2]); // y0, y1
+			
 			System.out.println("Edge length: " + se.getEdgeLengthTotal());
 			FeaturesIO.entryToFile(EntryType.street, se, tile);
 			StreetEntry input = (StreetEntry) FeaturesIO.entryFromFile(EntryType.street, tile);
@@ -301,14 +304,14 @@ public class FeaturesTest {
 	
 	private static LanduseEntry getLanduseEntryTest() {
 		try {
-			BoundingBox bbox = BoundingBox.fromMeters(51.1541956, 6.9927131, 200.0);
+			UserBoundingBox bbox = UserBoundingBox.fromMeters(51.1541956, 6.9927131, 200.0);
 			Position2D geoPos = CRSUtils.toGeoPos(51.1541956, 6.9927131);
-			Tile tile = Tile.fromUtmCenterPoint("test", geoPos, 200.0);
+			Tile tile = Tile.fromGeoCenterPoint("test", geoPos, 200.0);
 			System.out.println(tile.x0() + " " + tile.x1());
 			System.out.println(tile.y0() + " " + tile.y1());
 			
 			List<Way> ways;
-			Map<String, LanduseEntry> landuseEntries;
+			Map<Landuse.Type, LanduseEntry> landuseEntries;
 			
 			Request req = new Request();
 			req.addSearchArea("Solingen");
@@ -319,7 +322,7 @@ public class FeaturesTest {
 			
 			ways = Parser.parseWays(res.body());
 			landuseEntries = Landuse.getLanduse(tile, ways);
-			return landuseEntries.get(Landuse.Type.residential.toString());
+			return landuseEntries.get(Landuse.Type.residential);
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
@@ -329,7 +332,7 @@ public class FeaturesTest {
 	private static void featureIOLanduseTest(LanduseEntry le) {
 		try {
 			Position2D geoPos = CRSUtils.toGeoPos(51.1541956, 6.9927131);
-			Tile tile = Tile.fromUtmCenterPoint("test", geoPos, 200.0);
+			Tile tile = Tile.fromGeoCenterPoint("test", geoPos, 200.0);
 			
 			System.out.println("Area: " + le.getArea());
 			FeaturesIO.entryToFile(EntryType.landuse, le, tile);
@@ -355,15 +358,18 @@ public class FeaturesTest {
 		/*System.out.println("--- getBuildingsEntryTest() ---");
 		BuildingsEntry be = getBuildingsEntryTest();
 		System.out.println("--- featureIOBuildingTest() ---");
-		featureIOBuildingTest(be);
+		featureIOBuildingTest(be);*/
+		
 		System.out.println("--- getStreetEntryTest() ---");
 		StreetEntry se = getStreetEntryTest();
-		System.out.println("--- featureIOStreetTest() ---");
+		System.out.println(se.getAll());
+		/*System.out.println("--- featureIOStreetTest() ---");
 		featureIOStreetTest(se);*/
-		System.out.println("--- getLanduseEntryTest() ---");
+		
+		/*System.out.println("--- getLanduseEntryTest() ---");
 		LanduseEntry le = getLanduseEntryTest();
 		System.out.println("--- featureIOLanduseTest() ---");
-		featureIOLanduseTest(le);
+		featureIOLanduseTest(le);*/
 	}
 
 }

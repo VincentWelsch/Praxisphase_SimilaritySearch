@@ -13,7 +13,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import business.CRS.CRSUtils;
-import business.Geo.BoundingBox;
+import business.Geo.UserBoundingBox;
 import business.Geo.CoordUtils;
 import business.Geo.Node;
 import business.Geo.Point;
@@ -102,7 +102,7 @@ public class Parser {
 		List<Way> ways = new ArrayList<Way>();
 		String wayID;
 		Way.Type wayType;
-		BoundingBox wayBounds;
+		UserBoundingBox wayBounds;
 		List<Position2D> wayNodes;
 		List<Tag> wayTags;
 		
@@ -117,7 +117,7 @@ public class Parser {
 			
 			// Bounds
 			JsonNode bounds = element.path("bounds");
-			wayBounds = new BoundingBox(new double[] {
+			wayBounds = new UserBoundingBox(new double[] {
 					bounds.get("minlat").asDouble(),
 					bounds.get("minlon").asDouble(),
 					bounds.get("maxlat").asDouble(),

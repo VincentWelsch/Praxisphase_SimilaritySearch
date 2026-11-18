@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Body
+from fastapi import FastAPI, Body, HTTPException
 import osmnx as ox
 from networkx import MultiDiGraph
 from shapely.geometry import box
@@ -17,19 +17,26 @@ class StreetRequest(BaseModel):
     min_lat: float
     max_lon: float
     max_lat: float
-    places: List[str] = None
+    places: List[str] | dict = None
     network_type: Optional[str] = None
     consolidate: Optional[int] = 1
+    orientation_entropy_min_length: Optional[float] = 0
 
 network_types = {"all", "all_public", "bike", "drive", "drive_service", "walk"}
 
 def get_street_graph(req: StreetRequest):
     if req.places == None or len(req.places) == 0:
         raise ValueError("Could not get street graph: No places specified.")
+
+    print(req.places) # DEBUG
     
     # Getting the graph either by place or by bbox might include unwanted data.
     # Getting by polygon (intersection of both) instead.
     places_gdf = ox.geocoder.geocode_to_gdf(req.places)
+
+    if places_gdf.empty:
+        return HTTPException(status_code=404, detail="Places not found")
+
     places_poly = places_gdf.geometry.union_all()
 
     bbox_poly = box(req.min_lon, req.min_lat, req.max_lon, req.max_lat)
@@ -52,7 +59,10 @@ async def getStreetStats(req: StreetRequest = Body(...)) -> dict:
     G = get_street_graph(req)
     if req.consolidate == 1:
         ox.simplification.consolidate_intersections(G)
-    return ox.stats.basic_stats(G)
+    stats = ox.stats.basic_stats(G)
+    ox.bearing.add_edge_bearings(G)
+    stats["orientation_entropy"] = ox.bearing.orientation_entropy(G, min_length=req.orientation_entropy_min_length)
+    return stats
 
 @app.get("/")
 def root():

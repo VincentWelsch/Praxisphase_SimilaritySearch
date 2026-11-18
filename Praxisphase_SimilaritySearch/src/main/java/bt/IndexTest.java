@@ -1,0 +1,79 @@
+package bt;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.geotools.geometry.Position2D;
+
+import business.CRS.CRSUtils;
+import business.Features.Grid;
+import business.Features.Tile;
+import business.Geo.UserBoundingBox;
+import business.Index.Index;
+import business.Index.IndexEntry;
+import business.OSMnx.Request;
+import business.OSMnx.Request.NetworkType;
+
+public class IndexTest {
+	private static void indexEntryConstructorTest() {
+		try {
+			Position2D geoPos = CRSUtils.toGeoPos(51.1541956, 6.9927131);
+			Tile tile = Tile.fromGeoCenterPoint("test", geoPos, 200.0);
+			List<String> places = new ArrayList<String>();
+			places.add("Solingen");
+			IndexEntry ie = new IndexEntry(tile, Request.formatPlaces(places), NetworkType.drive);
+			System.out.println(ie.streetEntry.getAll());
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+	}
+	
+	private static void indexEntryOverlayConstructorTest() {
+		try {
+			Position2D geoPos = CRSUtils.toGeoPos(51.1541956, 6.9927131);
+			Tile tile = Tile.fromGeoCenterPoint("test", geoPos, 200.0);
+			List<String> places = new ArrayList<String>();
+			places.add("Solingen");
+			IndexEntry ie = new IndexEntry(tile, tile.getOverlap(),
+					Request.formatPlaces(places), NetworkType.drive);
+			System.out.println(ie.streetEntry.getAll());
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+	}
+	
+	private static void indexConstructorTest() {
+		try {
+			double tileWidth = 200.0;
+			double tileHeight = 200.0;
+			UserBoundingBox bbox = UserBoundingBox.fromMeters(
+					51.1541956, 6.9927131, 500.0);
+			
+			Grid grid = new Grid(tileWidth, tileHeight,
+					CRSUtils.defaultUtm.crs, bbox);
+			
+			String places = "[\"Solingen\"]";
+			/*String places = "{\"city\": \"Solingen\", "
+					+ "\"state\": \"North Rhine-Westphalia\", "
+					+ "\"country\": \"Germany\"}";*/
+			
+			Index index = new Index(grid, places, NetworkType.drive);
+			
+			for (int i = 0; i < index.grid.tiles.length; i++)
+				for (int j = 0; j < index.grid.tiles[0].length; j++)
+					System.out.println(index.entries[i][j].id);
+		} catch (Exception e) {
+			e.printStackTrace();
+		}
+	}
+	
+	public static void main(String[] args) {
+		System.setProperty("org.geotools.referencing.forceXY", "true");
+		/*System.out.println("--- indexEntryConstructorTest() ---");
+		indexEntryConstructorTest();
+		System.out.println("--- indexEntryOverlayConstructorTest() ---");
+		indexEntryOverlayConstructorTest();*/
+		System.out.println("--- indexConstructorTest() ---");
+		indexConstructorTest();
+	}
+}

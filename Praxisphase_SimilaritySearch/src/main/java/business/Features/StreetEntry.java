@@ -33,11 +33,11 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 				"intersection_count"),
 		intersectionDensityKm(StatType.doubleType,
 				"intersection_density_km"),
-		kAvg(StatType.doubleType,
+		kAvg(StatType.doubleType, // Graph's avg node degree
 				"k_avg"),
-		m(StatType.intType,
+		m(StatType.intType, // Edges
 				"m"),
-		n(StatType.intType,
+		n(StatType.intType, // Nodes
 				"n"),
 		nodeDensityKm(StatType.doubleType,
 				"node_density_km"),
@@ -57,6 +57,8 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 				"streets_per_node_counts"),
 		streetsPerNodeProportions(StatType.doubleMap,
 				"streets_per_node_proportions"),
+		orientationEntropy(StatType.doubleType,
+				"orientation_entropy"),
 		undefined(StatType.undefined,
 				"undefined");
 		
@@ -97,6 +99,7 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 	private double streetsPerNodeAvg = Double.NaN;
 	private Map<Integer, Integer> streetsPerNodeCounts = null;
 	private Map<Integer, Double> streetsPerNodeProportions = null;
+	private double orientationEntropy = Double.NaN;
 	
 	// Getters
 	/** Gets any stat from this entry based on the passed Stat.
@@ -151,6 +154,8 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 			return getStreetsPerNodeCounts();
 		case streetsPerNodeProportions:
 			return getStreetsPerNodeProportions();
+		case orientationEntropy:
+			return getOrientationEntropy();
 		default:
 			return null;
 		}
@@ -222,6 +227,9 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 	public Map<Integer, Double> getStreetsPerNodeProportions() {
 		return new HashMap<Integer, Double>(streetsPerNodeProportions);
 	}
+	public double getOrientationEntropy() {
+		return orientationEntropy;
+	}
 	
 	// Setters
 	/** Sets any stat from this entry based on the passed Stat.
@@ -292,6 +300,9 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 		case streetsPerNodeProportions:
 			setStreetsPerNodeProportions((Map<Integer, Double>) value);
 			break;
+		case orientationEntropy:
+			setOrientationEntropy((double) value);
+			break;
 		default:
 			return;
 		}
@@ -357,6 +368,9 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 	public void setStreetsPerNodeProportions(Map<Integer, Double> streetsPerNodeProportions) {
 		if (streetsPerNodeProportions.isEmpty()) return;
 		this.streetsPerNodeProportions = streetsPerNodeProportions;
+	}
+	public void setOrientationEntropy(double orientationEntropy) {
+		this.orientationEntropy = orientationEntropy;
 	}
 	
 	public StreetEntry() {

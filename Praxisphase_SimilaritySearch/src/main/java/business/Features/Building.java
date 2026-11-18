@@ -23,6 +23,9 @@ public class Building {
 	public static BuildingsEntry getBuildingsEntry(Tile tile, List<Way> ways)
 			throws MismatchedDimensionException,
 			TransformException, FactoryException {
+		if (ways == null) throw new IllegalArgumentException(
+				"Could not get BuildingsEntry: Empty ways.");
+		
 		BuildingsEntry buildEntry = new BuildingsEntry();
 		Polygon tilePoly = CRSUtils.shellToPolygon(tile.getShell());
 		
