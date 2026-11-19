@@ -153,8 +153,13 @@ public class CoordUtils {
     	return UserBoundingBox.fromMeters(latitude, longitude, inradius).toArray();
     }
     
-    public static double metersToLat(double meters) {
-    	return meters / 111_132.92;
+    public static double metersToLat(double meters, double latitude) {
+    	double latitudeRad = Math.toRadians(latitude);
+    	double metersPerDeg = 111_132.92
+    			- 559.82 * Math.cos(2 * latitudeRad)
+    			+  1.175 * Math.cos(4 * latitudeRad)
+    			- 0.0023 * Math.cos(6 * latitudeRad);
+    	return meters / metersPerDeg;
     }
     
     public static double metersToLon(double meters, double latitude) {
@@ -285,7 +290,7 @@ public class CoordUtils {
     }
     
     public static String formatBoundingBox(double[] bbox) {
-    	validateBoundingBox(bbox);
+    	// validateBoundingBox(bbox);
     	return "[" + format(bbox[0], bbox[1])
     			+ ", " + format(bbox[2], bbox[3]) + "]";
     }

@@ -1,6 +1,8 @@
 package business.Geo;
 
 import org.geotools.api.geometry.BoundingBox;
+import org.geotools.api.geometry.MismatchedDimensionException;
+import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
 import org.geotools.api.referencing.operation.TransformException;
 import org.geotools.geometry.Position2D;
@@ -86,30 +88,39 @@ public class UserBoundingBox extends ReferencedEnvelope {
 		return CoordUtils.formatBoundingBox(toArray());
 	}
 	
+	public UserBoundingBox toCRS(
+			CoordinateReferenceSystem targetCRS) {
+		return null; // TODO
+	}
+	
 	// Constructors
 	public static UserBoundingBox fromSuper(
 			BoundingBox re) {
-		return new UserBoundingBox(toArray(re));
-	}
-	
-	public static UserBoundingBox fromDeg(
-			double x, double y,
-			double inradius, CoordinateReferenceSystem crs)
-					throws TransformException {
-		ReferencedEnvelope re = ReferencedEnvelope
-				.rect(x, y, 2*inradius, 2*inradius, crs);
-		return fromSuper(re);
+		return new UserBoundingBox(toArray(re),
+				re.getCoordinateReferenceSystem());
 	}
 	
 	public static UserBoundingBox fromMeters(
-			double x, double y,
-			double inradius, CoordinateReferenceSystem crs)
-					throws TransformException {
-		double inradiusDeg = y - CRSUtils
-				.posFromDirection(CRSUtils
-						.toPos(crs, x, y),
-						0.0, inradius, crs).y;
-		return fromDeg(x, y, inradiusDeg, crs);
+			Position2D centerPos,
+			double inradius)
+					throws TransformException,
+					MismatchedDimensionException,
+					FactoryException {
+		if (centerPos.getCoordinateReferenceSystem() == null || // Already Geo?
+				centerPos.getCoordinateReferenceSystem()
+				.equals(CRSUtils.defaultGeo.crs)) {
+			System.out.println("null");
+			return fromMeters(centerPos.y, centerPos.x, inradius);
+		}
+		
+		Position2D geoPos = CRSUtils
+				.transform(centerPos.getCoordinateReferenceSystem(),
+						CRSUtils.defaultGeo.crs, centerPos);
+		
+		UserBoundingBox bbox = fromMeters(geoPos.y, geoPos.x, inradius);
+		System.out.println(bbox.format());
+		return fromSuper(bbox.toBounds(centerPos
+				.getCoordinateReferenceSystem()));
 	}
 	
 	/** Gets a bounding box using CRSUtils.defaultGeo.crs.
@@ -123,9 +134,14 @@ public class UserBoundingBox extends ReferencedEnvelope {
 	public static UserBoundingBox fromMeters(
 			double latitude, double longitude,
 			double inradius) throws TransformException {
-		return fromMeters(
-				longitude, latitude,
-				inradius, CRSUtils.defaultGeo.crs); 
+		double deltaLat = CoordUtils.metersToLat(inradius, latitude);
+		double deltaLon = CoordUtils.metersToLon(inradius, latitude);
+		double[] bounds = new double[] { // S, W, N, E
+				latitude - deltaLat,
+				longitude - deltaLon,
+				latitude + deltaLat,
+				longitude + deltaLon,};
+		return new UserBoundingBox(bounds);
 	}
 	
 	/**

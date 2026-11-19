@@ -47,7 +47,7 @@ public class IndexTest {
 			double tileWidth = 200.0;
 			double tileHeight = 200.0;
 			UserBoundingBox bbox = UserBoundingBox.fromMeters(
-					51.1541956, 6.9927131, 500.0);
+					51.164767, 7.023858, 500.0);
 			
 			Grid grid = new Grid(tileWidth, tileHeight,
 					CRSUtils.defaultUtm.crs, bbox);
