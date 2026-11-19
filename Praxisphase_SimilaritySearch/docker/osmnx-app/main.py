@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Body, HTTPException
 import osmnx as ox
+from osmnx._errors import InsufficientResponseError
 from networkx import MultiDiGraph
 from shapely.geometry import box
 
@@ -43,13 +44,23 @@ def get_street_graph(req: StreetRequest):
     inter_poly = places_poly.intersection(bbox_poly)
 
     if inter_poly.is_empty:
-        raise ValueError("Could not get street graph: Bounding box and places do not match.")
+        # raise ValueError("Could not get street graph: Bounding box and places do not match.")
+        print("Could not get street graph: Bounding box and places do not match.")
+        return None
 
-    G = ox.graph.graph_from_polygon(
-        inter_poly,
-        network_type=req.network_type if req.network_type in network_types else "all",
-    )
-    
+    try:
+        G = ox.graph.graph_from_polygon(
+            inter_poly,
+            network_type=req.network_type if req.network_type in network_types else "all",
+            truncate_by_edge=True
+        )
+    except ValueError as e:
+        if "Found no graph nodes" in str(e):
+            print("Could not get street graph: Found no graph nodes in queried area.")
+            raise HTTPException(status_code=404, detail="Found no graph nodes in queried area")
+        raise HTTPException(status_code=404, detail="Unknown value error")
+    except InsufficientResponseError:
+        raise HTTPException(status_code=404, detail="Insufficient map data in queried area")
     return G
 
 @app.post("/stats")
@@ -60,8 +71,13 @@ async def getStreetStats(req: StreetRequest = Body(...)) -> dict:
     if req.consolidate == 1:
         ox.simplification.consolidate_intersections(G)
     stats = ox.stats.basic_stats(G)
-    ox.bearing.add_edge_bearings(G)
-    stats["orientation_entropy"] = ox.bearing.orientation_entropy(G, min_length=req.orientation_entropy_min_length)
+    # Note: Logs warned that undirected graphs should be used for bearing.
+    # Using a directed graph can count two-way streets double and distort stats.
+    G_undi = ox.convert.to_undirected(G)
+    G_undi = ox.bearing.add_edge_bearings(G_undi)
+    stats["orientation_entropy"] = ox.bearing.orientation_entropy(
+        G_undi, weight="length", min_length=req.orientation_entropy_min_length
+    )
     return stats
 
 @app.get("/")

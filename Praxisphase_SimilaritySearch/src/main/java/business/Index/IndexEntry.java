@@ -68,9 +68,9 @@ public class IndexEntry implements Serializable {
 				new UserBoundingBox(bounds),
 				places != null ? places : getDefaultPlaces(),
 				networkType);
-		if (se == null) throw new IOException(
+		/*if (se == null) throw new IOException(
 				"Could not get street features: "
-				+ "Failed to parse.");
+				+ "Failed to parse.");*/
 		
 		// BuildingsEntry and Landuse require ways
 		Request reqBuildings = new Request();

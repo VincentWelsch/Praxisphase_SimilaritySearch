@@ -44,8 +44,8 @@ public class IndexTest {
 	
 	private static void indexConstructorTest() {
 		try {
-			double tileWidth = 200.0;
-			double tileHeight = 200.0;
+			double tileWidth = 250.0;
+			double tileHeight = 250.0;
 			UserBoundingBox bbox = UserBoundingBox.fromMeters(
 					51.164767, 7.023858, 500.0);
 			
