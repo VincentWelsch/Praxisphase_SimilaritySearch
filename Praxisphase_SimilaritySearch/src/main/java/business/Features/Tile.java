@@ -122,6 +122,14 @@ public record Tile(CoordinateReferenceSystem crs, String id, // Usually UTM
 		return corners;
 	}
 	
+	public Position2D getCenter() {
+		double tileWidth = x1 - x0;
+		double tileHeight = y1 - y0;
+		return new Position2D(crs,
+				x0 + tileWidth / 2,
+				y0 + tileHeight / 2);
+	}
+	
 	/** Generates 4 tiles that overlap with this one.
 	 * They are offset half this tile's width and height
 	 * to include the surrounding area. Used to make a
@@ -134,8 +142,9 @@ public record Tile(CoordinateReferenceSystem crs, String id, // Usually UTM
 		double tileWidth = x1 - x0;
 		double tileHeight = y1 - y0;
 		
-		double centerX = x0 + tileWidth / 2;
-		double centerY = y0 + tileHeight / 2;
+		Position2D centerPos = getCenter();
+		double centerX = centerPos.x;
+		double centerY = centerPos.y;
 		
 		double outerX0 = x0 - tileWidth;
 		double outerX1 = x1 + tileWidth;

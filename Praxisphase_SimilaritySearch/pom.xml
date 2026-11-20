@@ -12,6 +12,7 @@
     <gt.version>34.0</gt.version>
     <maven.deploy.skip>true</maven.deploy.skip>
     <docker-java.version>3.7.1</docker-java.version>
+    <javafx.version>21.0.5</javafx.version>
   </properties>
   
   <dependencyManagement>
@@ -52,6 +53,7 @@
       <artifactId>junit-jupiter-api</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- Docker Client -->
     <dependency>
 		<groupId>com.github.docker-java</groupId>
 		<artifactId>docker-java-transport-httpclient5</artifactId>
@@ -67,6 +69,17 @@
 		<artifactId>snakeyaml</artifactId>
 		<version>2.4</version>
 	</dependency>
+	<!-- GUI -->
+	<dependency>
+		<groupId>org.openjfx</groupId>
+		<artifactId>javafx-controls</artifactId>
+		<version>${javafx.version}</version>
+	</dependency>
+	<!--<dependency>
+		<groupId>org.openjfx</groupId>
+		<artifactId>javafx-web</artifactId>
+		<version>${javafx.version}</version>
+	</dependency>-->
   </dependencies>
 
   <repositories>
@@ -161,6 +174,14 @@
           </execution>
         </executions>
       </plugin>
+      <plugin>
+		  <groupId>org.openjfx</groupId>
+		  <artifactId>javafx-maven-plugin</artifactId>
+		  <version>0.0.8</version>
+		  <configuration>
+			  <mainClass>Praxisphase_SimilaritySearch.MainApp</mainClass>
+		  </configuration>
+	  </plugin>
     </plugins>
   </build>
   
