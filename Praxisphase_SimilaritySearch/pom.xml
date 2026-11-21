@@ -13,6 +13,7 @@
     <maven.deploy.skip>true</maven.deploy.skip>
     <docker-java.version>3.7.1</docker-java.version>
     <javafx.version>21.0.5</javafx.version>
+    <gluon.version>2.0.0-ea+6</gluon.version>
   </properties>
   
   <dependencyManagement>
@@ -80,6 +81,11 @@
 		<artifactId>javafx-web</artifactId>
 		<version>${javafx.version}</version>
 	</dependency>-->
+	<dependency>
+		<groupId>com.gluonhq</groupId>
+		<artifactId>maps</artifactId>
+		<version>${gluon.version}</version>
+	</dependency>
   </dependencies>
 
   <repositories>

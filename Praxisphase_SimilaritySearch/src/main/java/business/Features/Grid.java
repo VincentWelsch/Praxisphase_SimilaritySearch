@@ -1,7 +1,5 @@
 package business.Features;
 
-import java.util.Map;
-
 import org.geotools.api.geometry.MismatchedDimensionException;
 import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
@@ -10,7 +8,6 @@ import org.geotools.geometry.Position2D;
 
 import business.CRS.CRSUtils;
 import business.Geo.UserBoundingBox;
-import business.Geo.Way;
 
 public class Grid {
 	// Grid class
@@ -22,6 +19,7 @@ public class Grid {
 	private Position2D boundsEnd;
 	private Position2D gridStart;
 	private Position2D gridEnd;
+	// CRS is intended to be UTM
 	
 	public double getTileWidth() { return tileWidth; }
 	public double getTileHeight() { return tileHeight; }
@@ -35,10 +33,15 @@ public class Grid {
 				|| pos.y < gridStart.y || pos.y > gridEnd.y);
 	}
 	
-	public Tile find(Position2D pos) {
+	public Tile find(Position2D pos) throws MismatchedDimensionException,
+	TransformException, FactoryException {
 		if (!contains(pos)) return null;
-		int i = (int) ((pos.x - gridStart.x) / tileWidth);
-		int j = (int) ((pos.y - gridStart.y) / tileHeight);
+		Position2D posCopy = pos;
+		if (pos.getCoordinateReferenceSystem().equals(CRSUtils.defaultUtm.crs))
+			posCopy = CRSUtils.transform(pos.getCoordinateReferenceSystem(),
+					CRSUtils.defaultUtm.crs, pos);
+		int i = (int) ((posCopy.x - gridStart.x) / tileWidth);
+		int j = (int) ((posCopy.y - gridStart.y) / tileHeight);
 		return tiles[i][j];
 	}
 	
