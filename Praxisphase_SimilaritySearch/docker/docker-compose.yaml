@@ -56,6 +56,21 @@ services:
           osmium cat -o /db/planet.osm.bz2 /db/planet.osm.pbf &&
           rm /db/planet.osm.pbf
     restart: unless-stopped
+  tileserver:
+    build:
+      context: .
+      dockerfile: tileserver-gl.Dockerfile
+    image: tileserver
+    container_name: tileserver
+    ports:
+      - "12346:8080"
+    networks:
+      osm-net:
+        aliases:
+          - tileserver.gl
+    volumes:
+      - ./tiles:/data
+    
 
 volumes:
   osmnx-cache:

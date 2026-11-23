@@ -1,0 +1,19 @@
+package business.Rendering;
+
+import java.util.concurrent.CompletableFuture;
+
+import com.gluonhq.maps.tile.TileRetriever;
+
+import javafx.scene.image.Image;
+
+public class LocalTileRetriever implements TileRetriever {
+	private static final String HOST = "http://tileserver.gl:12346/"; 
+	
+	@Override
+	public CompletableFuture<Image> loadTile(int zoom, long i, long j) {
+		String imageSource = String.format("%s/%d/%f/%f.png",
+				HOST, zoom, i, j);
+		return CompletableFuture
+				.completedFuture(new Image(imageSource, true));
+	}
+}
