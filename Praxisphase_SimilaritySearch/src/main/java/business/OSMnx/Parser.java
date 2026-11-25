@@ -9,7 +9,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import business.Features.StreetEntry;
-import business.Features.StreetEntry.Stat;
+import business.Features.StreetEntry.SStat;
 import business.Features.StreetEntry.StatType;
 
 public class Parser {
@@ -30,7 +30,7 @@ public class Parser {
 			
 			String key = field.getKey();
 			JsonNode value = field.getValue();
-			Stat stat = Stat.match(key);
+			SStat stat = SStat.match(key);
 			StatType statType = stat.statType;
 			
 			switch(statType) {

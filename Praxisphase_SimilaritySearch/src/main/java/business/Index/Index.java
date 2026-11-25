@@ -52,7 +52,7 @@ public class Index implements Serializable {
 			for (int j = 0; j < yCount; j++) {
 				this.entries[i][j] = new IndexEntry(
 						grid.tiles[i][j],
-						// grid.tiles[i][j].getOverlap(),
+						grid.tiles[i][j].getOverlap(),
 						places, networkType);
 			}
 		}

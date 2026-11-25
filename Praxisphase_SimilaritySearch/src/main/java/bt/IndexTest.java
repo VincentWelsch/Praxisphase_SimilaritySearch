@@ -35,8 +35,8 @@ public class IndexTest {
 			List<String> places = new ArrayList<String>();
 			places.add("Solingen");
 			IndexEntry ie = new IndexEntry(tile, tile.getOverlap(),
-					Request.formatPlaces(places), NetworkType.drive);
-			System.out.println(ie.streetEntry.getAll());
+					Request.formatPlaces(places), NetworkType.all);
+			// System.out.println(ie.streetEntry.getAll());
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
@@ -70,10 +70,10 @@ public class IndexTest {
 	public static void main(String[] args) {
 		System.setProperty("org.geotools.referencing.forceXY", "true");
 		/*System.out.println("--- indexEntryConstructorTest() ---");
-		indexEntryConstructorTest();
+		indexEntryConstructorTest();*/
 		System.out.println("--- indexEntryOverlayConstructorTest() ---");
-		indexEntryOverlayConstructorTest();*/
-		System.out.println("--- indexConstructorTest() ---");
-		indexConstructorTest();
+		indexEntryOverlayConstructorTest();
+		/*System.out.println("--- indexConstructorTest() ---");
+		indexConstructorTest();*/
 	}
 }

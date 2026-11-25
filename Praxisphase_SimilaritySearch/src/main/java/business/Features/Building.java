@@ -36,6 +36,7 @@ public class Building {
 			buildEntry.addBuild(buildPoly);
 		}
 		
+		buildEntry.calcAll();
 		return buildEntry;
 	}
 }

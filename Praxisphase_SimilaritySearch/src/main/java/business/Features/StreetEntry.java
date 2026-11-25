@@ -16,7 +16,7 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 	 * Contains type and OSMnx field for relevant statistics concerning
 	 * street networks.
 	 */
-	public enum Stat {
+	public enum SStat {
 		circuityAvg(StatType.doubleType,
 				"circuity_avg"),
 		cleanIntersectionCount(StatType.intType,
@@ -65,15 +65,15 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 		public StatType statType;
 		public String originKey;
 		
-		public static Stat match(String key) {
-			for (Stat stat: values()) {
+		public static SStat match(String key) {
+			for (SStat stat: values()) {
 				if(stat.originKey.equals(key))
 					return stat;
 			}
-			return Stat.undefined;
+			return SStat.undefined;
 		}
 		
-		Stat(StatType statType, String originKey) {
+		SStat(StatType statType, String originKey) {
 			this.statType = statType;
 			this.originKey = originKey;
 		}
@@ -112,7 +112,7 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 	 * @param stat
 	 * @return Object or null for Stat.undefined
 	 */
-	public Object get(Stat stat) {
+	public Object get(SStat stat) {
 		switch(stat) {
 		case circuityAvg:
 			return getCircuityAvg();
@@ -160,10 +160,10 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 			return null;
 		}
 	}
-	public Map<Stat, Object> getAll() {
-		Map<Stat, Object> fields = new HashMap<Stat, Object>();
-		for (Stat stat: Stat.values())
-			if (stat != Stat.undefined)
+	public Map<SStat, Object> getAll() {
+		Map<SStat, Object> fields = new HashMap<SStat, Object>();
+		for (SStat stat: SStat.values())
+			if (stat != SStat.undefined)
 				fields.put(stat, get(stat));
 		return fields;
 	}
@@ -240,7 +240,7 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 	 * @param stat
 	 * @param value
 	 */
-	public void set(Stat stat, Object value)
+	public void set(SStat stat, Object value)
 			throws ClassCastException {
 		switch(stat) {
 		case circuityAvg:
