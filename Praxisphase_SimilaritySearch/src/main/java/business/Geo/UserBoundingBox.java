@@ -89,8 +89,9 @@ public class UserBoundingBox extends ReferencedEnvelope {
 	}
 	
 	public UserBoundingBox toCRS(
-			CoordinateReferenceSystem targetCRS) {
-		return null; // TODO
+			CoordinateReferenceSystem targetCRS)
+					throws TransformException {
+		return fromSuper(toBounds(targetCRS));
 	}
 	
 	// Constructors

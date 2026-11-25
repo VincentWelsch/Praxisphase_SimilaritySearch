@@ -3,8 +3,10 @@ package gui;
 import java.util.List;
 
 import org.geotools.api.geometry.MismatchedDimensionException;
+import org.geotools.api.geometry.Position;
 import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.operation.TransformException;
+import org.geotools.geometry.Position2D;
 
 import com.gluonhq.maps.MapPoint;
 import com.gluonhq.maps.MapView;
@@ -51,11 +53,32 @@ public class View {
 						 new Grid(100.0, 100.0,
 								 CRSUtils.defaultUtm.crs,
 								 bbox));
+				
+				// DEBUG
+				bbox = bbox.toCRS(CRSUtils.defaultUtm.crs);
+				double[] bboxL = bbox.getLowerCorner().getCoordinate();
+				double[] bboxU = bbox.getUpperCorner().getCoordinate();
+				Position2D c1 = new Position2D(CRSUtils.defaultUtm.crs, bboxU[0], bboxU[1]);
+				Position2D c2 = new Position2D(CRSUtils.defaultUtm.crs, bboxL[0], bboxU[1]);
+				Position2D c3 = new Position2D(CRSUtils.defaultUtm.crs, bboxL[0], bboxL[1]);
+				Position2D c4 = new Position2D(CRSUtils.defaultUtm.crs, bboxU[0], bboxL[1]);
+				
+				c1 = CRSUtils.utmToGeo(c1);
+				c2 = CRSUtils.utmToGeo(c2);
+				c3 = CRSUtils.utmToGeo(c3);
+				c4 = CRSUtils.utmToGeo(c4);
+				
 				List<MapPoint> points = List.of(
+						new MapPoint(c1.y, c1.x),
+						new MapPoint(c2.y, c2.x),
+						new MapPoint(c3.y, c3.x),
+						new MapPoint(c4.y, c4.x));
+				
+				/*List<MapPoint> points = List.of(
 						new MapPoint(bbox.getMaxY(), bbox.getMaxX()),
 						new MapPoint(bbox.getMaxY(), bbox.getMinX()),
 						new MapPoint(bbox.getMinY(), bbox.getMinX()),
-						new MapPoint(bbox.getMinY(), bbox.getMaxX()));
+						new MapPoint(bbox.getMinY(), bbox.getMaxX()));*/
 				MapComponent.addHighlight(points, Color.RED, 1, Color.rgb(50, 0, 0, 0.5));
 			} catch (Exception e) {
 				e.printStackTrace();
