@@ -25,6 +25,17 @@ public class Model {
 	private Index currIndex = null;
 	private IndexEntry currEntry = null;
 	private List<IndexEntry> matchedEntries = null;
+	private List<String> places = new ArrayList<>();
+	
+	public boolean hasIndex() {
+		return (currIndex != null);
+	}
+	public boolean hasSelectedEntry() {
+		return (currEntry != null);
+	}
+	public boolean hasMatchedEntries() {
+		return (matchedEntries != null && matchedEntries.size() > 0);
+	}
 	
 	public IndexEntry getCurrEntry() {
 		return currEntry;
@@ -117,6 +128,18 @@ public class Model {
 	}
 	
 	public void clearMatchedEntries() { matchedEntries = null; }
+	
+	public void addPlace(String place) {
+		places.add(place); // TODO: Sanitize
+	}
+	
+	public void removePlace(String place) {
+		if (places.contains(place)) places.remove(place);
+	}
+	
+	public void clearPlaces() {
+		places.clear();
+	}
 	
 	public Model(Control control) {
 		this.control = control;
