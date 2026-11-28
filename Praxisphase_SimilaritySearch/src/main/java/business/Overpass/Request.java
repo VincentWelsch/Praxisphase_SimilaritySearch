@@ -1,5 +1,7 @@
 package business.Overpass;
 
+import java.io.DataOutputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -24,8 +26,8 @@ import business.Overpass.Parser.ParsedPoints;
 
 public class Request {
 	// Note: Breaking Java conventions so enums can easily be used as Strings for requests.
-	public enum OutType { bb, body, geom, json; }
-	public enum ResponseUsage { parseWays, pointToBounds, none; }
+	public enum OutType { BB, BODY, GEOM, JSON; }
+	public enum ResponseUsage { PARSE_WAYS, POINTS_TO_BOUNDS, PARSE_BOUNDS, NONE; }
 	
 	final private static String URL = "http://localhost:12345/api/interpreter"; // TODO: .env
 	private double[] boundingBox = null;
@@ -175,6 +177,8 @@ public class Request {
 								+ "Invalid bounding box (used 'bbox' as area)");
 					line += formatBoundingBox(); // Example: "(51.0, 7.0, 52.0, 8.0)"
 					break;
+				case admin:
+					break;
 			}
 			lines += line + ";\n";
 		}
@@ -194,7 +198,8 @@ public class Request {
 					"Failed to build request: Timeout must be in range [0:900]");
 		
 		// Build query
-		String query = String.format("[out:%s][timeout:%d];\n", OutType.json, timeout);
+		String query = String.format("[out:%s][timeout:%d];\n",
+				OutType.JSON.toString().toLowerCase(), timeout);
 		query += formatSearchArea() + formatElements();
 		query += "out geom;";
 		/*query += "out body;\n"; // Include attributes and meta tags
@@ -230,17 +235,18 @@ public class Request {
 	 * @return bounding box
 	 * @throws IOException 
 	 */
+	@Deprecated
 	static public UserBoundingBox queryAreaBBox(String[] searchArea, int timeout)
 			throws IOException {
 		Request request = new Request();
 		for (String area: searchArea) request.addSearchArea(area);
 		request.addElement(Type.way, Area.geocode, "highway", "residential");
-		// request.addElement(Type.way, Area.geocode, "building", "yes");
+		request.addElement(Type.way, Area.geocode, "building");
 		
 		// Extract points with coords
 		ParsedPoints pp = (ParsedPoints) handleResponse(
 				sendRequest(request.buildQuery(timeout), timeout),
-				ResponseUsage.pointToBounds);
+				ResponseUsage.POINTS_TO_BOUNDS);
 		if (pp == null)
 			throw new IOException("Failed to query area bounding box"
 					+ ": Empty response");
@@ -262,6 +268,24 @@ public class Request {
 		}
 		
 		return new UserBoundingBox(bbox);
+	}
+	
+	static public UserBoundingBox queryAreaBBox(String searchArea, int timeout)
+			throws IOException {
+		for (int adminLevel = 3; adminLevel < 9; adminLevel++) {
+			Request req = new Request();
+			Tag[] tags = new Tag[] {
+					new Tag("boundary", "administrative"),
+					new Tag("admin_level", "" + adminLevel),
+					new Tag("name", "" + searchArea)};
+			req.addElement(Type.relation, Area.admin, tags);
+			// System.out.println(req.buildQuery(timeout)); // DEBUG
+			
+			UserBoundingBox bbox = (UserBoundingBox) handleResponse(sendRequest(
+					req.buildQuery(timeout), timeout), ResponseUsage.PARSE_BOUNDS);
+			if (bbox != null) return bbox;
+		}
+		return null;
 	}
 	
 	/** Gets and processes the body of a furutre response.
@@ -286,10 +310,17 @@ public class Request {
 		// System.out.println(response.body()); // DEBUG
 		if (response.statusCode() != 200) return null;
 		switch (usage) {
-		case pointToBounds: // Get bbox containing all points
+		case POINTS_TO_BOUNDS: // Get bbox containing all points
 			return Parser.parsePoints(response.body());
-		case parseWays:
+		case PARSE_WAYS:
 			return Parser.parseWays(response.body());
+		case PARSE_BOUNDS:
+			FileOutputStream fos = new FileOutputStream("test.json");
+			DataOutputStream dos = new DataOutputStream(fos);
+			dos.writeChars(response.body());
+			dos.close();
+			dos.flush();
+			return Parser.parseBounds(response.body());
 		default:
 			return response;
 		}

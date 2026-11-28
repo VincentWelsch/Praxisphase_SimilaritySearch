@@ -13,8 +13,10 @@ public class Tag {
 	}
 	
 	public String toString() {
-		if (value != null) return key + "=" + value;
-		return key; // Allowed: key | "key" | key=value | "key"="value"
+		if (value != null)
+			return String.format("\"%s\"=\"%s\"", key, value);
+		// Allowed: key | "key" | key=value | "key"="value"
+		return "\"" + key + "\"";
 	}
 	
 	public boolean match(String key) {

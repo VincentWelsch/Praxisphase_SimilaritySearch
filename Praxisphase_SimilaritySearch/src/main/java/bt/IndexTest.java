@@ -57,7 +57,7 @@ public class IndexTest {
 					+ "\"state\": \"North Rhine-Westphalia\", "
 					+ "\"country\": \"Germany\"}";*/
 			
-			Index index = new Index(grid, places, NetworkType.drive);
+			Index index = new Index(grid, places, NetworkType.drive, false);
 			
 			for (int i = 0; i < index.grid.tiles.length; i++)
 				for (int j = 0; j < index.grid.tiles[0].length; j++)

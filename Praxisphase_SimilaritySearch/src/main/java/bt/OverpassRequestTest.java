@@ -78,9 +78,11 @@ public class OverpassRequestTest {
 		// String[] searchArea = {"Solingen", "Nordrhein-Westfalen"};
 		String[] searchArea = {"Solingen"};
 		try {
-			System.out.println(Request
+			/* System.out.println(Request
 							.queryAreaBBox(searchArea, 30)
-							.format());
+							.format()); */
+			// System.out.println(Request.queryAreaBBox("Solingen", 90));
+			System.out.println(Request.queryAreaBBox("Nordrhein-Westfalen", 90));
 		} catch (IOException e) {
 			e.printStackTrace();
 		}
@@ -88,18 +90,18 @@ public class OverpassRequestTest {
 	
 	public static void main(String[] args) {
 		System.setProperty("org.geotools.referencing.forceXY", "true");
-		System.out.println("--- formatBoundingBoxTest() ---");
+		/*System.out.println("--- formatBoundingBoxTest() ---");
 		formatBoundingBoxTest();
 		System.out.println("--- formatSearchAreaTest() ---");
 		formatSearchAreaTest();
 		System.out.println("--- formatElementsTest() ---");
 		formatElementsTest();
 		System.out.println("--- buildQueryTest() ---");
-		buildQueryTest();
+		buildQueryTest();*/
 		// System.out.println("--- sendRequestTest() ---");
 		// sendRequestTest(Area.bbox);
 		
-		// System.out.println("--- queryAreaBBoxTest() ---");
-		// queryAreaBBoxTest();
+		System.out.println("--- queryAreaBBoxTest() ---");
+		queryAreaBBoxTest();
 	}
 }

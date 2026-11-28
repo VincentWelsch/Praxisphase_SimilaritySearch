@@ -10,23 +10,35 @@ import org.geotools.api.geometry.MismatchedDimensionException;
 import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.operation.TransformException;
 
+import business.CRS.CRSUtils;
 import business.Features.Grid;
+import business.Geo.UserBoundingBox;
 import business.Index.Index;
 import business.Index.IndexEntry;
 import business.Index.IndexIO;
 import business.OSMnx.Request.NetworkType;
 import control.Control;
+import gui.dialog.DialogUtils;
 
 public class Model {
 	public enum SearchStrategy { DEFAULT; }
 	
 	private Control control;
 	
+	private UserBoundingBox boundingBox = null;
+	private Grid currGrid = null;
 	private Index currIndex = null;
 	private IndexEntry currEntry = null;
+	private int[] currEntryXY = null;
 	private List<IndexEntry> matchedEntries = null;
 	private List<String> places = new ArrayList<>();
 	
+	public boolean hasBoundingBox() {
+		return (boundingBox != null);
+	}
+	public boolean hasGrid() {
+		return (currGrid != null);
+	}
 	public boolean hasIndex() {
 		return (currIndex != null);
 	}
@@ -37,25 +49,64 @@ public class Model {
 		return (matchedEntries != null && matchedEntries.size() > 0);
 	}
 	
+	public UserBoundingBox getBoundingBox() {
+		return boundingBox;
+	}
+	public void setBoundingBox(UserBoundingBox boundingBox)
+			throws TransformException {
+		if (!boundingBox.getCoordinateReferenceSystem()
+				.equals(CRSUtils.defaultUtm.crs)) {
+			this.boundingBox = boundingBox
+					.toCRS(CRSUtils.defaultUtm.crs);
+		} else {
+			this.boundingBox = boundingBox;
+		}
+		clearIndex();
+		currGrid = null;
+	}
+	
+	public Grid getGrid() {
+		return currGrid;
+	}
+	public void setGrid(Grid grid) {
+		clearIndex();
+		this.currGrid = grid;
+	}
+	
 	public IndexEntry getCurrEntry() {
 		return currEntry;
 	}
+	public int[] getCurrEntryXY() {
+		return currEntryXY.clone();
+	}
 	public List<IndexEntry> getMatchedEntries() {
 		return new ArrayList<IndexEntry>(matchedEntries);
+	}
+	public List<String> getPlaces() {
+		return new ArrayList<String>(places);
 	}
 	
 	public void newIndex(Grid grid, String places, NetworkType networkType)
 			throws MismatchedDimensionException, TransformException,
 			FactoryException, IOException,
 			InterruptedException, ExecutionException {
-		currIndex = new Index(grid, places, networkType);
+		currIndex = new Index(grid, places, networkType, false);
+	}
+	public void newOverlapIndex(Grid grid, String places,
+			NetworkType networkType) throws MismatchedDimensionException,
+			TransformException, FactoryException, IOException,
+			InterruptedException, ExecutionException {
+		currIndex = new Index(grid, places, networkType, true);
 	}
 	
 	public void loadIndex(String indexID)
 			throws ClassNotFoundException, IOException {
 		File f = new File(IndexIO.getFileName(indexID));
-		if (f.exists())
+		if (f.exists()) {
 			currIndex = Index.fromFile(indexID);
+		} else {
+			throw new IOException("Could not load index: File not found.");
+		}
 	}
 	
 	public String saveIndex() throws Exception {
@@ -67,6 +118,7 @@ public class Model {
 	
 	public void clearIndex() {
 		currEntry = null;
+		currEntryXY = null;
 		matchedEntries = null;
 		currIndex = null;
 	}
@@ -80,13 +132,33 @@ public class Model {
 			throw new IllegalArgumentException(
 					"Could not select entry: Out of bounds.");
 		currEntry = currIndex.entries[x][y];
+		currEntryXY = new int[] {x, y};
+	}
+	
+	public void selectEntry(IndexEntry entry) {
+		if (hasIndex()) {
+			int[] xy = currIndex.find(entry);
+			if (xy != null) {
+				try {
+					selectEntry(xy[0], xy[1]);
+					return;
+				} catch (Exception e) {
+					DialogUtils.getErrorAlert("Select entry",
+							e.getMessage()).show();
+				}
+			}
+		}
+		DialogUtils.getErrorAlert("Select entry",
+				"Could not select entry: Entry not found in index.");
 	}
 	
 	public void loadEntry(String entryID)
 			throws ClassNotFoundException, IOException {
 		File f = new File(IndexIO.getFileName(entryID));
-		if (f.exists())
+		if (f.exists()) {
 			currEntry = IndexIO.entryFromFile(entryID);
+			currEntryXY = currIndex.find(currEntry);
+		}
 	}
 	
 	public String saveCurrEntry() throws Exception {
@@ -124,13 +196,16 @@ public class Model {
 	}
 	
 	public void clearCurrEntry() {
-		currEntry = null; matchedEntries = null;
+		currEntry = null;
+		matchedEntries = null;
+		currEntryXY = null; 
 	}
 	
 	public void clearMatchedEntries() { matchedEntries = null; }
 	
 	public void addPlace(String place) {
-		places.add(place); // TODO: Sanitize
+		if (!places.contains(place))
+			places.add(place); // TODO: Sanitize
 	}
 	
 	public void removePlace(String place) {

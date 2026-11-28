@@ -25,6 +25,14 @@ public class Index implements Serializable {
 		return Double.NaN;
 	}
 	
+	public int[] find(IndexEntry entry) {
+		for (int i = 0; i < entries.length; i++)
+			for (int j = 0; i < entries[i].length; j++)
+				if (entries[i][j].equals(entry))
+					return new int[] {i, j};
+		return null;
+	}
+	
 	public void toFile() throws IOException {
 		IndexIO.indexToFile(this);
 	}
@@ -35,7 +43,7 @@ public class Index implements Serializable {
 	}
 	
 	public Index(Grid grid, String places,
-			NetworkType networkType)
+			NetworkType networkType, boolean overlap)
 					throws MismatchedDimensionException,
 					TransformException, FactoryException,
 					IOException, InterruptedException,
@@ -50,10 +58,16 @@ public class Index implements Serializable {
 		
 		for (int i = 0; i < xCount; i++) {
 			for (int j = 0; j < yCount; j++) {
-				this.entries[i][j] = new IndexEntry(
-						grid.tiles[i][j],
-						grid.tiles[i][j].getOverlap(),
-						places, networkType);
+				if (overlap) {
+					this.entries[i][j] = new IndexEntry(
+							grid.tiles[i][j],
+							grid.tiles[i][j].getOverlap(),
+							places, networkType);
+				} else {
+					this.entries[i][j] = new IndexEntry(
+							grid.tiles[i][j],
+							places, networkType);
+				}
 			}
 		}
 	}

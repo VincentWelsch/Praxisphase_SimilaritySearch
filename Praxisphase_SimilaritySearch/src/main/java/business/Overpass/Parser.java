@@ -51,6 +51,28 @@ public class Parser {
 		return new ParsedPoints(List.copyOf(points));
 	}
 	
+	public static UserBoundingBox parseBounds(String json)
+			throws IOException {
+		JsonNode root = MAPPER.readTree(json);
+		JsonNode elements = root.path("elements");
+		UserBoundingBox relBounds = null;
+		
+		for (JsonNode element: elements) {
+			JsonNode type = element.path("type");
+			if (!type.asText().contentEquals("relation")) continue;
+			
+			// Bounds
+			JsonNode bounds = element.path("bounds");
+			relBounds = new UserBoundingBox(new double[] {
+					bounds.get("minlat").asDouble(),
+					bounds.get("minlon").asDouble(),
+					bounds.get("maxlat").asDouble(),
+					bounds.get("maxlon").asDouble()});
+		}
+		
+		return relBounds;
+	}
+	
 	/**
 	 * @param tags
 	 * @param allowedKeys is a white list (null for no filter)

@@ -74,7 +74,7 @@ public class IndexEntry implements Serializable {
 		// StreetEntry already gets data from OSMnx API
 		StreetEntry se = Street.getStreetEntry(
 				new UserBoundingBox(bounds),
-				places != null ? places : getDefaultPlaces(),
+				places != null && places.length() > 2 ? places : getDefaultPlaces(),
 				networkType);
 		/*if (se == null) throw new IOException(
 				"Could not get street features: "
@@ -85,7 +85,7 @@ public class IndexEntry implements Serializable {
 		reqBuildings.setBoundingBox(bounds);
 		List<Way> buildsWays = (List<Way>) Request.handleResponse(
 				Request.sendRequest(reqBuildings.buildQuery(90), 90),
-				ResponseUsage.parseWays);
+				ResponseUsage.PARSE_WAYS);
 		BuildingsEntry be = Building
 				.getBuildingsEntry(tile, buildsWays);
 		
@@ -94,7 +94,7 @@ public class IndexEntry implements Serializable {
 		reqLanduse.addElement(Type.way, Area.bbox, "landuse");
 		List<Way> landWays = (List<Way>) Request.handleResponse(
 				Request.sendRequest(reqLanduse.buildQuery(90), 90),
-				ResponseUsage.parseWays);
+				ResponseUsage.PARSE_WAYS);
 		Map<Landuse.Type, LanduseEntry> le = Landuse
 				.getLanduse(tile, landWays);
 		

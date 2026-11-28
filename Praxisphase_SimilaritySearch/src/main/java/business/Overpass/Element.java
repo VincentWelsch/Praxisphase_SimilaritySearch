@@ -8,7 +8,7 @@ import business.Geo.Tag;
 public class Element {
 	// Inner classes
 	public enum Type { node, way, relation, nwr; }
-	public enum Area { geocode, bbox }
+	public enum Area { geocode, bbox, admin; }
 	
 	// Element class itself
 	Type type;

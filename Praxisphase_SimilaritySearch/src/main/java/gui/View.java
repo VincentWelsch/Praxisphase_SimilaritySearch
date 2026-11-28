@@ -1,10 +1,13 @@
 package gui;
 
-import java.awt.Window;
+import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.geotools.api.geometry.MismatchedDimensionException;
-import org.geotools.api.geometry.Position;
 import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.operation.TransformException;
 import org.geotools.geometry.Position2D;
@@ -15,19 +18,18 @@ import com.gluonhq.maps.MapView;
 import business.Model;
 import business.CRS.CRSUtils;
 import business.Features.Grid;
-import business.Features.Street;
 import business.Features.Tile;
 import business.Geo.UserBoundingBox;
 import business.OSMnx.Request.NetworkType;
+import business.Overpass.Request;
 import control.Control;
 import gui.Map.MapComponent;
+import gui.Map.NavDirection;
+import gui.dialog.DialogUtils;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
-import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -35,11 +37,14 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.ScrollPane.ScrollBarPolicy;
 import javafx.scene.control.Spinner;
+import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TabPane.TabClosingPolicy;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.TitledPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
@@ -48,6 +53,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
 public class View {
@@ -85,7 +91,6 @@ public class View {
 	private MenuItem saveCurrEntry = new MenuItem("Save current entry");
 	private Menu gridMenu = new Menu("Grid");
 	private MenuItem hasGrid = new MenuItem("Has grid?");
-	private MenuItem findTile = new MenuItem("Find tile");
 	private MenuItem toggleGrid = new MenuItem("Toggle grid");
 	private MenuItem toggleHighlights = new MenuItem("Toggle highlights");
 	
@@ -95,7 +100,7 @@ public class View {
 	// Control
 	private TitledPane selectionGroup = new TitledPane();
 	private BorderPane selectionGrid = new BorderPane();
-	private TextField selectionInput = new TextField();
+	private TextField selectionInput = new TextField("51.170200, 7.083136");
 	private Button flyToButton = new Button("Fly to");
 	// private Button markButton = new Button("Mark");
 	private Button getIdButton = new Button("Get ID");
@@ -117,13 +122,16 @@ public class View {
 	private VBox boundsColumn = new VBox();
 	private HBox boundsPlaceRow = new HBox();
 	private HBox boundsCoordRow = new HBox();
-	private TextField boundsPlaceInput = new TextField();
+	private Label boundsWarn = new Label("WARN: Resets grid and index");
+	private TextField boundsPlaceInput = new TextField("");
 	private Button boundsFromPlace = new Button("From place");
-	private TextField boundsCoordInput = new TextField();
-	private Button boundsFromCoord = new Button("From coord");
+	private TextField boundsCoordInput = new TextField("51.170200, 7.083136");
+	private Spinner<Integer> boundsInradius = new Spinner<>();
+	private Button boundsFromCoord = new Button("From inradius");
 	
 	private TitledPane gridGroup = new TitledPane();
 	private BorderPane gridGrid = new BorderPane();
+	private Label gridWarn = new Label("WARN: Resets index");
 	private Spinner<Integer> tileWidth = new Spinner<>();
 	private Spinner<Integer> tileHeight = new Spinner<>();
 	private Button setGrid = new Button("Set grid");
@@ -140,6 +148,13 @@ public class View {
 	private TitledPane networkGroup = new TitledPane();
 	private HBox networkRow = new HBox();
 	private ComboBox<NetworkType> networkType = new ComboBox<>();
+	
+	// Data
+	private TitledPane matchesGroup = new TitledPane();
+	private Spinner<Integer> matchesCount = new Spinner<>();
+	private Button getMatches = new Button("Get matches");
+	
+	private TitledPane entriesGroup = new TitledPane();
 
 	
 	private void initComponents() {
@@ -147,7 +162,7 @@ public class View {
 		menuBar.setPrefWidth(pane.getWidth());
 		fileMenu.getItems().addAll(hasIndex, newIndex, newOverlapIndex,
 				clearIndex, loadIndex, saveIndex, saveCurrEntry);
-		gridMenu.getItems().addAll(hasGrid, findTile, toggleGrid,
+		gridMenu.getItems().addAll(hasGrid, toggleGrid,
 				toggleHighlights);
 		menuBar.getMenus().addAll(fileMenu, gridMenu);
 		
@@ -159,7 +174,9 @@ public class View {
 		
 		// Control
 		selectionGroup.setText("Selection");
+		selectionGroup.setCollapsible(false);
 		selectionInput.setPrefWidth(300);
+		selectionInput.setPromptText("Target coordinates");
 		flyToButton.setPrefWidth(100);
 		getIdButton.setPrefWidth(100);
 		selectButton.setPrefWidth(100);
@@ -170,6 +187,7 @@ public class View {
 		selectionGroup.setContent(selectionGrid);
 		
 		navigationGroup.setText("Navigation");
+		navigationGroup.setCollapsible(false);
 		navigateCenter.setPrefSize(100, 100);
 		navigateNW.setPrefSize(100, 100);
 		navigateN.setPrefSize(100, 100);
@@ -191,22 +209,40 @@ public class View {
 		navigationGroup.setContent(navigationGrid);
 		
 		boundsGroup.setText("Grid bounds");
+		boundsGroup.setCollapsible(false);
+		boundsWarn.setFont(new Font(8.0));
+		boundsWarn.setTextFill(Color.RED);
+		boundsWarn.setMaxHeight(8);
 		boundsPlaceInput.setPrefWidth(200);
+		boundsPlaceInput.setPromptText("Place");
 		boundsFromPlace.setPrefWidth(100);
-		boundsCoordInput.setPrefWidth(200);
+		boundsCoordInput.setPrefWidth(130);
+		boundsCoordInput.setPromptText("Center coordinates");
 		boundsFromCoord.setPrefWidth(100);
+		boundsInradius.setValueFactory(new SpinnerValueFactory
+				.IntegerSpinnerValueFactory(10, 5000, 500, 10));
+		boundsInradius.setPrefWidth(70);
 		boundsPlaceRow.getChildren()
 				.addAll(boundsPlaceInput, boundsFromPlace);
 		boundsCoordRow.getChildren()
-				.addAll(boundsCoordInput, boundsFromCoord);
+				.addAll(boundsCoordInput, boundsInradius, boundsFromCoord);
 		boundsColumn.getChildren()
-				.addAll(boundsPlaceRow,boundsCoordRow);
+				.addAll(boundsWarn, boundsPlaceRow,boundsCoordRow);
 		boundsGroup.setContent(boundsColumn);
 		
 		gridGroup.setText("Grid");
+		gridGroup.setCollapsible(false);
+		gridWarn.setMaxHeight(8);
+		gridWarn.setFont(new Font(8.0));
+		gridWarn.setTextFill(Color.RED);
 		tileWidth.setPrefWidth(150);
 		tileHeight.setPrefWidth(150);
+		tileWidth.setValueFactory(new SpinnerValueFactory
+				.IntegerSpinnerValueFactory(10, 10000, 1000, 10));
+		tileHeight.setValueFactory(new SpinnerValueFactory
+				.IntegerSpinnerValueFactory(10, 10000, 1000, 10));
 		setGrid.setPrefWidth(300);
+		gridGrid.setTop(gridWarn);
 		gridGrid.setLeft(tileWidth);
 		gridGrid.setRight(tileHeight);
 		gridGrid.setBottom(setGrid);
@@ -217,6 +253,7 @@ public class View {
 		
 		// Query
 		placesGroup.setText("Places");
+		placesGroup.setCollapsible(false);
 		placesInput.setPrefWidth(300);
 		placesAdd.setPrefWidth(100);
 		placesRemove.setPrefWidth(100);
@@ -231,6 +268,7 @@ public class View {
 		placesGroup.setContent(placesGrid);
 		
 		networkGroup.setText("Network Type");
+		networkGroup.setCollapsible(false);
 		networkType.getItems().addAll(NetworkType.values());
 		networkType.getSelectionModel().select(NetworkType.drive);
 		networkType.setPrefWidth(300);
@@ -239,6 +277,15 @@ public class View {
 		
 		queryRows.getChildren().addAll(placesGroup, networkGroup);
 		
+		// Data
+		matchesGroup.setText("Matching selected");
+		// TODO
+		
+		entriesGroup.setText("All entries");
+		// TODO
+		
+		dataRows.getChildren().addAll(); // TODO
+		
 		// Layout
 		controlRows.setFillWidth(true);
 		queryRows.setFillWidth(true);
@@ -246,6 +293,12 @@ public class View {
 		controlPane.setContent(controlRows);
 		queryPane.setContent(queryRows);
 		dataPane.setContent(dataRows);
+		controlPane.setVbarPolicy(ScrollBarPolicy.ALWAYS);
+		controlPane.setVbarPolicy(ScrollBarPolicy.ALWAYS);
+		queryPane.setVbarPolicy(ScrollBarPolicy.ALWAYS);
+		queryPane.setHbarPolicy(ScrollBarPolicy.AS_NEEDED);
+		dataPane.setHbarPolicy(ScrollBarPolicy.AS_NEEDED);
+		dataPane.setHbarPolicy(ScrollBarPolicy.AS_NEEDED);
 		controlTab.setContent(controlPane);
 		queryTab.setContent(queryPane);
 		dataTab.setContent(dataPane);
@@ -257,42 +310,6 @@ public class View {
 		pane.setMinSize(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT);
 		
 		Platform.runLater(() -> {
-			try {
-				UserBoundingBox bbox = UserBoundingBox.fromMeters(51.170200, 7.083136, 200.0);
-				MapComponent.addGrid(
-						 new Grid(100.0, 100.0,
-								 CRSUtils.defaultUtm.crs,
-								 bbox));
-				
-				// DEBUG
-				bbox = bbox.toCRS(CRSUtils.defaultUtm.crs);
-				double[] bboxL = bbox.getLowerCorner().getCoordinate();
-				double[] bboxU = bbox.getUpperCorner().getCoordinate();
-				Position2D c1 = new Position2D(CRSUtils.defaultUtm.crs, bboxU[0], bboxU[1]);
-				Position2D c2 = new Position2D(CRSUtils.defaultUtm.crs, bboxL[0], bboxU[1]);
-				Position2D c3 = new Position2D(CRSUtils.defaultUtm.crs, bboxL[0], bboxL[1]);
-				Position2D c4 = new Position2D(CRSUtils.defaultUtm.crs, bboxU[0], bboxL[1]);
-				
-				c1 = CRSUtils.utmToGeo(c1);
-				c2 = CRSUtils.utmToGeo(c2);
-				c3 = CRSUtils.utmToGeo(c3);
-				c4 = CRSUtils.utmToGeo(c4);
-				
-				List<MapPoint> points = List.of(
-						new MapPoint(c1.y, c1.x),
-						new MapPoint(c2.y, c2.x),
-						new MapPoint(c3.y, c3.x),
-						new MapPoint(c4.y, c4.x));
-				
-				/*List<MapPoint> points = List.of(
-						new MapPoint(bbox.getMaxY(), bbox.getMaxX()),
-						new MapPoint(bbox.getMaxY(), bbox.getMinX()),
-						new MapPoint(bbox.getMinY(), bbox.getMinX()),
-						new MapPoint(bbox.getMinY(), bbox.getMaxX()));*/
-				MapComponent.addHighlight(points, Color.RED, 1, Color.rgb(50, 0, 0, 0.5));
-			} catch (Exception e) {
-				e.printStackTrace();
-			}
 			MapPoint solingen = new MapPoint(51.170200, 7.083136);
 			map.flyTo(0, solingen, 0.1);
 		 });
@@ -302,27 +319,397 @@ public class View {
 		// File menu items
 		hasIndex.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				Alert alert = new Alert(AlertType.INFORMATION);
-				alert.setTitle("Info");
-				alert.setHeaderText("Has index?");
-				alert.setContentText("" + model.hasIndex());
-				alert.show();
+				DialogUtils.getInfoAlert(
+						"Has index?", "" + model.hasIndex()).show();
 			}
 		});
 		newIndex.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				// TODO
+				if (!model.hasGrid()) {
+					DialogUtils.getErrorAlert(
+							"New index", "Could not create index: "
+									+ "Missing grid.").show();;
+				} else {
+					try {
+						model.newIndex(model.getGrid(),
+								placesList.getText(),
+								networkType.getValue());
+					} catch (Exception e) {
+						DialogUtils.getErrorAlert(
+								"New index", e.getMessage()).show();;
+					}
+				}
+			}
+		});
+		newOverlapIndex.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				if (!model.hasGrid()) {
+					DialogUtils.getErrorAlert("New overlap index",
+							"Could not create index: Missing grid.").show();
+				} else {
+					try {
+						model.newOverlapIndex(model.getGrid(),
+								placesList.getText(), networkType.getValue());
+					} catch (Exception e) {
+						DialogUtils.getErrorAlert(
+								"New overlap index", e.getMessage()).show();
+					}
+				}
+			}
+		});
+		loadIndex.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				TextInputDialog dialog = new TextInputDialog();
+				dialog.setTitle("Load index from ID");
+				Optional<String> result = dialog.showAndWait();
+				
+				if (result.isPresent() && !result.isEmpty()) {
+					try {
+						model.loadIndex(result.get());
+					} catch (Exception e) {
+						DialogUtils.getErrorAlert(
+								"Load index", e.getMessage()).show();;
+					}
+				}
+			}
+		});
+		saveIndex.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				try {
+					model.saveIndex();
+					DialogUtils.getInfoAlert(
+							"Save index", "Success.").show();;
+				} catch (Exception e) {
+					DialogUtils.getErrorAlert(
+							"Save index", e.getMessage()).show();
+				}
+			}
+		});
+		clearIndex.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				model.clearIndex();
+			}
+		});
+		saveCurrEntry.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				try {
+					model.saveCurrEntry();
+					DialogUtils.getInfoAlert(
+							"Save current entry", "Success.").show();
+				} catch (Exception e) {
+					DialogUtils.getErrorAlert(
+							"Save current entry", e.getMessage()).show();
+				}
 			}
 		});
 		
-		// TODO: Add button listeners and such.
-		// flyTo()
-		// setZoom()
-		// selectEntry()
+		// Grid menu items
+		hasGrid.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				DialogUtils.getInfoAlert(
+						"Has grid?", "" + model.hasGrid()).show();
+			}
+		});
+		toggleGrid.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				MapComponent.toggleGrid();
+			}
+		});
+		toggleHighlights.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				MapComponent.toggleHighlights();
+			}
+		});
+		
+		// Control tab children
+		flyToButton.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				double[] coords = parseCoordInput(selectionInput.getText());
+				if (coords != null) {
+					MapPoint target = new MapPoint(coords[0], coords[1]);
+					map.flyTo(0, target, 0.1);
+				} else {
+					DialogUtils.getErrorAlert("Fly to",
+							"Could not parse input: "
+							+ "Invalid expression.").show();;
+				}
+			}
+		});
+		getIdButton.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				if (!model.hasGrid()) {
+					DialogUtils.getErrorAlert("Get ID",
+							"Could not get ID: Missing grid.").show();
+					return;
+				}
+				
+				double[] coords = parseCoordInput(selectionInput.getText());
+				if (coords != null) {
+					try {
+						Position2D pos = CRSUtils
+								.toGeoPos(coords[0], coords[1]);
+						pos = CRSUtils.geoToUtm(pos);
+						int[] ij = model.getGrid().find(pos);
+						DialogUtils.getInfoAlert("Get ID", String.format(
+								"i: %d, j: %d\nid: %s", ij[0], ij[1],
+								model.getGrid().tiles[ij[0]][ij[1]].id())).show();;
+					} catch (Exception e) {
+						DialogUtils.getErrorAlert("Get ID",
+								e.getMessage()).show();;
+					}
+				} else {
+					DialogUtils.getErrorAlert("Get ID",
+							"Could not parse input: "
+							+ "Invalid expression.").show();;
+				}
+			}
+		});
+		selectButton.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				if (!model.hasIndex()) {
+					DialogUtils.getErrorAlert("Select",
+							"Could not get ID: Missing index.").show();
+					return;
+				}
+				
+				double[] coords = parseCoordInput(selectionInput.getText());
+				if (coords != null) {
+					try {
+						Position2D pos = CRSUtils
+								.toGeoPos(coords[0], coords[1]);
+						pos = CRSUtils.geoToUtm(pos);
+						int[] ij = model.getGrid().find(pos);
+						model.selectEntry(ij[0], ij[1]);
+					} catch (Exception e) {
+						DialogUtils.getErrorAlert("Select entry",
+								e.getMessage()).show();;
+					}
+				} else {
+					DialogUtils.getErrorAlert("Select entry",
+							"Could not parse input: "
+							+ "Invalid expression.").show();;
+				}
+			}
+		});
+		
+		navigateCenter.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				navigate(NavDirection.CENTER);
+			}
+		});
+		navigateW.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				navigate(NavDirection.W);
+			}
+		});
+		navigateNW.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				navigate(NavDirection.NW);
+			}
+		});
+		navigateN.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				navigate(NavDirection.N);
+			}
+		});
+		navigateNE.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				navigate(NavDirection.NE);
+			}
+		});
+		navigateE.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				navigate(NavDirection.E);
+			}
+		});
+		navigateSE.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				navigate(NavDirection.SE);
+			}
+		});
+		navigateS.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				navigate(NavDirection.S);
+			}
+		});
+		navigateSW.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				navigate(NavDirection.SW);
+			}
+		});
+		
+		boundsFromPlace.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				try {
+					UserBoundingBox bbox = Request
+							.queryAreaBBox(boundsPlaceInput.getText(), 90);
+					model.setBoundingBox(bbox);
+					
+					MapComponent.clearHighlights();
+					MapComponent.addHighlight(
+							MapComponent.mapPointsFromBBox(
+									model.getBoundingBox()), Color.RED,
+									1, Color.rgb(50, 0, 0, 0));
+				} catch (IOException e) {
+					DialogUtils.getErrorAlert("Bounds from place",
+							"Could not get bounds: "
+							+ "Failed to parse").show();;
+				} catch (Exception e) {
+					DialogUtils.getErrorAlert("Bounds from place",
+							"Could not get bounds: "
+							+ "Conversion error.").show();;
+				}
+			}
+		});
+		boundsFromCoord.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				try {
+					double[] pos = parseCoordInput(
+							boundsCoordInput.getText());
+					model.setBoundingBox(UserBoundingBox.fromMeters(
+							pos[0], pos[1],
+							boundsInradius.getValue()));
+					
+					MapComponent.clearHighlights();
+					MapComponent.addHighlight(
+							MapComponent.mapPointsFromBBox(
+									model.getBoundingBox()), Color.RED,
+									1, Color.rgb(50, 0, 0, 0));
+				} catch (Exception e) {
+					DialogUtils.getErrorAlert("Bounds from inradius",
+							e.getMessage()).show();
+				}
+			}
+		});
+		
+		setGrid.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				if (!model.hasBoundingBox()) {
+					DialogUtils.getErrorAlert("Set grid",
+							"Could not set grid: "
+							+ "Missing bounding box.").show();
+					return;
+				}
+				
+				try {
+					model.setGrid(new Grid(
+							tileWidth.getValue(), tileHeight.getValue(),
+							CRSUtils.defaultUtm.crs, model.getBoundingBox()));
+					MapComponent.addGrid(model.getGrid());
+					MapComponent.addHighlight(
+							MapComponent.mapPointsFromBBox(
+									model.getBoundingBox()), Color.RED,
+									1, Color.rgb(50, 0, 0, 0));
+				} catch (Exception e) {
+					DialogUtils.getErrorAlert("Set grid",
+							e.getMessage()).show();;
+				}
+			}
+		});
+		
+		// Query tab children
+		placesAdd.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				if (!placesInput.getText().isEmpty()) {
+					model.addPlace(placesInput.getText());
+					placesList.setText(business.OSMnx.Request
+							.formatPlaces(model.getPlaces()));
+				}
+			}
+		});
+		placesRemove.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				if (!placesInput.getText().isEmpty()) {
+					model.removePlace(placesInput.getText());
+					placesList.setText(business.OSMnx.Request
+							.formatPlaces(model.getPlaces()));
+				}
+			}
+		});
+		placesClear.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				model.clearPlaces();
+				placesList.setText(business.OSMnx.Request
+						.formatPlaces(model.getPlaces()));
+			}
+		});
+	}
+	
+	/**
+	 * @param input
+	 * @return latitude and longitude or null
+	 */
+	private static double[] parseCoordInput(String input) {
+		Pattern regex = Pattern.compile("^\\d+.\\d+, \\d+.\\d+\\s*$");
+		Matcher matcher = regex.matcher(input);
+		if (!matcher.find()) return null;
+		
+		String[] splitInput = input.replace(" ", "").split(",");
+		
+		try {
+			double lat = Double.parseDouble(splitInput[0]);
+			double lon = Double.parseDouble(splitInput[1]);
+			return new double[] {lat, lon};
+		} catch(Exception e) {}
+		
+		return null;
+	}
+	
+	private void navigate(NavDirection direction) {
+		try {
+			if (!model.hasIndex()) {
+				DialogUtils.getErrorAlert("Navigate",
+						"Could not navigate: Missing index.").show();
+			} else if (!model.hasSelectedEntry()) {
+				MapPoint center = map.getCenter();
+				Position2D pos = CRSUtils.toGeoPos(
+						center.getLatitude(),
+						center.getLongitude());
+				pos = CRSUtils.geoToUtm(pos);
+				int[] ij = model.getGrid().find(pos);
+				model.selectEntry(ij[0], ij[1]);
+			} else {
+				int[] xy = model.getCurrEntryXY();
+				int maxX = model.getGrid().tiles.length;
+				int maxY = model.getGrid().tiles[0].length;
+				
+				switch(direction) {
+				case CENTER:
+					DialogUtils.getInfoAlert("Navigate",
+							"x: " + xy[0] + " y: " + xy[1]).show();
+					break;
+				case E:
+					if (xy[0] < maxX) xy[0]++;
+					break;
+				case N:
+					if (xy[1] < maxY) xy[1]++;
+					break;
+				case NE:
+					if (xy[0] < maxX && xy[1] < maxY) { xy[0]++; xy[1]++; }
+					break;
+				case NW:
+					if (xy[0] > 0 && xy[1] < maxY) { xy[0]--; xy[1]++; }
+					break;
+				case S:
+					if (xy[1] > 0) xy[1]--;
+					break;
+				case SE:
+					if (xy[0] < maxX && xy[1] > 0) { xy[0]++; xy[1]--; }
+					break;
+				case SW:
+					if (xy[0] > 0 && xy[1] > 0) { xy[0]--; xy[1]--; }
+					break;
+				case W:
+					break;
+				}
+				
+				model.selectEntry(xy[0], xy[1]);
+			}
+		} catch(Exception e) {}
 	}
 	
 	public View(Control control, Model model, Stage primaryStage) {
-		Scene scene = new Scene(this.pane, 1022, 720);
+		Scene scene = new Scene(this.pane, 1080, 720);
     	primaryStage.setScene(scene);
     	primaryStage.setTitle("Similarity Search");
     	primaryStage.show();

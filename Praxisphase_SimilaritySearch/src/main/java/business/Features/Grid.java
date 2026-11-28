@@ -33,7 +33,7 @@ public class Grid {
 				|| pos.y < gridStart.y || pos.y > gridEnd.y);
 	}
 	
-	public Tile find(Position2D pos) throws MismatchedDimensionException,
+	public int[] find(Position2D pos) throws MismatchedDimensionException,
 	TransformException, FactoryException {
 		if (!contains(pos)) return null;
 		Position2D posCopy = pos;
@@ -42,7 +42,13 @@ public class Grid {
 					CRSUtils.defaultUtm.crs, pos);
 		int i = (int) ((posCopy.x - gridStart.x) / tileWidth);
 		int j = (int) ((posCopy.y - gridStart.y) / tileHeight);
-		return tiles[i][j];
+		return new int[] {i, j};
+	}
+	
+	public Tile findTile(Position2D pos) throws MismatchedDimensionException,
+			TransformException, FactoryException {
+		int[] ij = find(pos);
+		return tiles[ij[0]][ij[1]];
 	}
 	
 	// Using EPSG:25832 (ETRS89/UTM zone 32N)
@@ -55,8 +61,11 @@ public class Grid {
 		
 		
 		// Transform bounding box to UTM
-		UserBoundingBox bbox = UserBoundingBox
-				.fromSuper(bounds.toBounds(CRSUtils.defaultUtm.crs));
+		UserBoundingBox bbox = bounds;
+		if (!bounds.getCoordinateReferenceSystem()
+				.equals(CRSUtils.defaultUtm.crs))
+			bbox = UserBoundingBox
+					.fromSuper(bounds.toBounds(CRSUtils.defaultUtm.crs));
 		
 		boundsStart = (Position2D) bbox.getLowerCorner();
 		boundsEnd = (Position2D) bbox.getUpperCorner();
