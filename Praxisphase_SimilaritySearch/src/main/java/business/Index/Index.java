@@ -27,9 +27,10 @@ public class Index implements Serializable {
 	
 	public int[] find(IndexEntry entry) {
 		for (int i = 0; i < entries.length; i++)
-			for (int j = 0; i < entries[i].length; j++)
+			for (int j = 0; j < entries[i].length; j++) {
 				if (entries[i][j].equals(entry))
 					return new int[] {i, j};
+			}
 		return null;
 	}
 	

@@ -55,6 +55,7 @@ public class CRSUtils {
 		MathTransform mt;
 		mt = CRS.findMathTransform(sourceCRS, targetCRS, true);
 		mt.transform(sourcePos, targetPos);
+		targetPos.setCoordinateReferenceSystem(targetCRS);
 		return targetPos;
 	}
 	

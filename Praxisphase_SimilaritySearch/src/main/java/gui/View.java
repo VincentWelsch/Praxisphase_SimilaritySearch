@@ -20,6 +20,7 @@ import business.CRS.CRSUtils;
 import business.Features.Grid;
 import business.Features.Tile;
 import business.Geo.UserBoundingBox;
+import business.Index.IndexEntry;
 import business.OSMnx.Request.NetworkType;
 import business.Overpass.Request;
 import control.Control;
@@ -151,10 +152,17 @@ public class View {
 	
 	// Data
 	private TitledPane matchesGroup = new TitledPane();
+	private BorderPane matchesGrid = new BorderPane();
+	private HBox matchesHeader = new HBox();
 	private Spinner<Integer> matchesCount = new Spinner<>();
 	private Button getMatches = new Button("Get matches");
+	private VBox matchesRows = new VBox();
 	
 	private TitledPane entriesGroup = new TitledPane();
+	private BorderPane entriesGrid = new BorderPane();
+	private HBox entriesHeader = new HBox();
+	private Button getEntries = new Button("Get entries");
+	private VBox entriesRows = new VBox();
 
 	
 	private void initComponents() {
@@ -279,12 +287,20 @@ public class View {
 		
 		// Data
 		matchesGroup.setText("Matching selected");
-		// TODO
+		matchesCount.setValueFactory(new SpinnerValueFactory
+				.IntegerSpinnerValueFactory(1, 100, 2, 1));
+		matchesHeader.getChildren().addAll(matchesCount, getMatches);
+		matchesGrid.setTop(matchesHeader);
+		matchesGrid.setCenter(matchesRows);
+		matchesGroup.setContent(matchesGrid);
 		
 		entriesGroup.setText("All entries");
-		// TODO
+		entriesHeader.getChildren().addAll(getEntries);
+		entriesGrid.setTop(entriesHeader);
+		entriesGrid.setCenter(entriesRows);
+		entriesGroup.setContent(entriesGrid);
 		
-		dataRows.getChildren().addAll(); // TODO
+		dataRows.getChildren().addAll(matchesGroup, entriesGroup);
 		
 		// Layout
 		controlRows.setFillWidth(true);
@@ -365,6 +381,8 @@ public class View {
 				
 				if (result.isPresent() && !result.isEmpty()) {
 					try {
+						System.out.println(result.get());
+						System.out.println(result.get().length());
 						model.loadIndex(result.get());
 					} catch (Exception e) {
 						DialogUtils.getErrorAlert(
@@ -449,10 +467,15 @@ public class View {
 						Position2D pos = CRSUtils
 								.toGeoPos(coords[0], coords[1]);
 						pos = CRSUtils.geoToUtm(pos);
-						int[] ij = model.getGrid().find(pos);
-						DialogUtils.getInfoAlert("Get ID", String.format(
-								"i: %d, j: %d\nid: %s", ij[0], ij[1],
-								model.getGrid().tiles[ij[0]][ij[1]].id())).show();;
+						if (model.getGrid().contains(pos)) {
+							int[] ij = model.getGrid().find(pos);
+							DialogUtils.getInfoAlert("Get ID", String.format(
+									"i: %d, j: %d\nid: %s", ij[0], ij[1], model
+									.getGrid().tiles[ij[0]][ij[1]].id())).show();;
+						} else {
+							DialogUtils.getErrorAlert("Select entry",
+									"Point outside grid.").show();
+						}
 					} catch (Exception e) {
 						DialogUtils.getErrorAlert("Get ID",
 								e.getMessage()).show();;
@@ -478,9 +501,15 @@ public class View {
 						Position2D pos = CRSUtils
 								.toGeoPos(coords[0], coords[1]);
 						pos = CRSUtils.geoToUtm(pos);
-						int[] ij = model.getGrid().find(pos);
-						model.selectEntry(ij[0], ij[1]);
+						if (model.getGrid().contains(pos)) {
+							int[] ij = model.getGrid().find(pos);
+							model.selectEntry(ij[0], ij[1]);
+						} else {
+							DialogUtils.getErrorAlert("Select entry",
+									"Point outside grid.").show();
+						}
 					} catch (Exception e) {
+						e.printStackTrace();
 						DialogUtils.getErrorAlert("Select entry",
 								e.getMessage()).show();;
 					}
@@ -494,47 +523,47 @@ public class View {
 		
 		navigateCenter.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				navigate(NavDirection.CENTER);
+				navigate(model, NavDirection.CENTER);
 			}
 		});
 		navigateW.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				navigate(NavDirection.W);
+				navigate(model, NavDirection.W);
 			}
 		});
 		navigateNW.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				navigate(NavDirection.NW);
+				navigate(model, NavDirection.NW);
 			}
 		});
 		navigateN.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				navigate(NavDirection.N);
+				navigate(model, NavDirection.N);
 			}
 		});
 		navigateNE.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				navigate(NavDirection.NE);
+				navigate(model, NavDirection.NE);
 			}
 		});
 		navigateE.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				navigate(NavDirection.E);
+				navigate(model, NavDirection.E);
 			}
 		});
 		navigateSE.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				navigate(NavDirection.SE);
+				navigate(model, NavDirection.SE);
 			}
 		});
 		navigateS.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				navigate(NavDirection.S);
+				navigate(model, NavDirection.S);
 			}
 		});
 		navigateSW.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				navigate(NavDirection.SW);
+				navigate(model, NavDirection.SW);
 			}
 		});
 		
@@ -633,6 +662,40 @@ public class View {
 						.formatPlaces(model.getPlaces()));
 			}
 		});
+		
+		getMatches.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				model.findClosest(matchesCount.getValue(),
+						Model.SearchStrategy.DEFAULT);
+				int matchedCount = model.getMatchedEntries().size();
+				int maxMatches = matchesCount.getValue();
+				List<IndexEntryNode> matches = new ArrayList<>();
+				
+				for (int i = 0; i < maxMatches && i < matchedCount; i++) {
+					matches.add(new IndexEntryNode(model,
+							model.getMatchedEntries().get(i), i));
+				}
+				
+				matchesRows.getChildren().addAll(matches);
+			}
+		});
+		getEntries.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				IndexEntry[][] entries = model.getCurrIndex().entries;
+				int indexCols = entries.length;
+				int indexRows = entries[0].length;
+				
+				List<IndexEntryNode> entryNodes = new ArrayList<>();
+				
+				// List by row
+				for (int y = 0; y < indexRows; y++)
+					for (int x = 0; x < indexCols; x++)
+						entryNodes.add(new IndexEntryNode(model,
+								entries[x][y], -1));
+				
+				entriesRows.getChildren().addAll(entryNodes);
+			}
+		});
 	}
 	
 	/**
@@ -655,57 +718,66 @@ public class View {
 		return null;
 	}
 	
-	private void navigate(NavDirection direction) {
+	private void navigate(Model model, NavDirection direction) {
 		try {
 			if (!model.hasIndex()) {
 				DialogUtils.getErrorAlert("Navigate",
 						"Could not navigate: Missing index.").show();
 			} else if (!model.hasSelectedEntry()) {
-				MapPoint center = map.getCenter();
-				Position2D pos = CRSUtils.toGeoPos(
-						center.getLatitude(),
-						center.getLongitude());
-				pos = CRSUtils.geoToUtm(pos);
-				int[] ij = model.getGrid().find(pos);
-				model.selectEntry(ij[0], ij[1]);
+				System.out.println("None selected"); // DEBUG
+				try {
+					MapPoint center = map.getCenter();
+					Position2D pos = CRSUtils.toGeoPos(
+							center.getLatitude(),
+							center.getLongitude());
+					pos = CRSUtils.geoToUtm(pos);
+					int[] ij = model.getGrid().find(pos);
+					model.selectEntry(ij[0], ij[1]);
+				} catch(Exception e) {
+					model.selectEntry(0, 0);
+				}
 			} else {
 				int[] xy = model.getCurrEntryXY();
 				int maxX = model.getGrid().tiles.length;
 				int maxY = model.getGrid().tiles[0].length;
 				
+				System.out.println(direction); // DEBUG
 				switch(direction) {
 				case CENTER:
 					DialogUtils.getInfoAlert("Navigate",
 							"x: " + xy[0] + " y: " + xy[1]).show();
 					break;
 				case E:
-					if (xy[0] < maxX) xy[0]++;
+					if (xy[0] < maxX-1) xy[0]++;
 					break;
 				case N:
-					if (xy[1] < maxY) xy[1]++;
+					if (xy[1] < maxY-1) xy[1]++;
 					break;
 				case NE:
-					if (xy[0] < maxX && xy[1] < maxY) { xy[0]++; xy[1]++; }
+					if (xy[0] < maxX-1 && xy[1] < maxY-1) { xy[0]++; xy[1]++; }
 					break;
 				case NW:
-					if (xy[0] > 0 && xy[1] < maxY) { xy[0]--; xy[1]++; }
+					if (xy[0] > 0 && xy[1] < maxY-1) { xy[0]--; xy[1]++; }
 					break;
 				case S:
 					if (xy[1] > 0) xy[1]--;
 					break;
 				case SE:
-					if (xy[0] < maxX && xy[1] > 0) { xy[0]++; xy[1]--; }
+					if (xy[0] < maxX-1 && xy[1] > 0) { xy[0]++; xy[1]--; }
 					break;
 				case SW:
 					if (xy[0] > 0 && xy[1] > 0) { xy[0]--; xy[1]--; }
 					break;
 				case W:
+					if (xy[0] > 0) { xy[0]--; }
 					break;
 				}
 				
 				model.selectEntry(xy[0], xy[1]);
 			}
-		} catch(Exception e) {}
+		} catch(Exception e) {
+			e.printStackTrace();
+		}
 	}
 	
 	public View(Control control, Model model, Stage primaryStage) {

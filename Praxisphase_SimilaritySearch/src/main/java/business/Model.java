@@ -18,7 +18,9 @@ import business.Index.IndexEntry;
 import business.Index.IndexIO;
 import business.OSMnx.Request.NetworkType;
 import control.Control;
+import gui.Map.MapComponent;
 import gui.dialog.DialogUtils;
+import javafx.scene.paint.Color;
 
 public class Model {
 	public enum SearchStrategy { DEFAULT; }
@@ -76,6 +78,9 @@ public class Model {
 	public IndexEntry getCurrEntry() {
 		return currEntry;
 	}
+	public Index getCurrIndex() {
+		return currIndex;
+	}
 	public int[] getCurrEntryXY() {
 		return currEntryXY.clone();
 	}
@@ -101,7 +106,8 @@ public class Model {
 	
 	public void loadIndex(String indexID)
 			throws ClassNotFoundException, IOException {
-		File f = new File(IndexIO.getFileName(indexID));
+		File f = new File(IndexIO.I_FILE_PATH
+				+ IndexIO.getFileName(indexID));
 		if (f.exists()) {
 			currIndex = Index.fromFile(indexID);
 		} else {
@@ -133,6 +139,12 @@ public class Model {
 					"Could not select entry: Out of bounds.");
 		currEntry = currIndex.entries[x][y];
 		currEntryXY = new int[] {x, y};
+		System.out.println("Selected " + x + " " + y); // DEBUG
+		MapComponent.setSelectedTile(MapComponent
+			.mapPointsFromTile(
+					currGrid.tiles[x][y]),
+					Color.BLUE, 1,
+					Color.rgb(0, 0, 50, 0.5));
 	}
 	
 	public void selectEntry(IndexEntry entry) {
@@ -154,7 +166,8 @@ public class Model {
 	
 	public void loadEntry(String entryID)
 			throws ClassNotFoundException, IOException {
-		File f = new File(IndexIO.getFileName(entryID));
+		File f = new File(IndexIO.E_FILE_PATH
+				+ IndexIO.getFileName(entryID));
 		if (f.exists()) {
 			currEntry = IndexIO.entryFromFile(entryID);
 			currEntryXY = currIndex.find(currEntry);
@@ -185,14 +198,27 @@ public class Model {
 		if (count <= 0) throw new IllegalArgumentException(
 				"Could not find closest matches: "
 				+ "Count must be positive number.");
+		if (!hasIndex()) throw new IllegalArgumentException(
+				"Could not find closest matches: "
+				+ "Missing index.");
+		
+		matchedEntries = new ArrayList<IndexEntry>();
+		int indexCols = currIndex.entries.length;
+		int indexRows = currIndex.entries[0].length;
+		System.out.println("cols " + indexCols); // DEBUG
+		System.out.println("rows " + indexRows); // DEBUG
+		IndexEntry[] linear = new IndexEntry[indexCols * indexRows];
+		
+		for (int i = 0; i < linear.length; i++)
+			linear[i] = currIndex.entries[i % indexCols][i / indexCols];
+		
 		switch (strategy) {
 		case DEFAULT:
+			for (int i = 0; i < count && i < linear.length; i++) // TEST
+				matchedEntries.add(linear[i]); // TEST
 			// TODO
 			break;
 		}
-		// TODO
-		matchedEntries = new ArrayList<IndexEntry>();
-		// for (...) matchedEntries.add(...);
 	}
 	
 	public void clearCurrEntry() {

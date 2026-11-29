@@ -1,5 +1,6 @@
 package bt;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,6 +12,7 @@ import business.Features.Tile;
 import business.Geo.UserBoundingBox;
 import business.Index.Index;
 import business.Index.IndexEntry;
+import business.Index.IndexIO;
 import business.OSMnx.Request;
 import business.OSMnx.Request.NetworkType;
 
@@ -67,13 +69,24 @@ public class IndexTest {
 		}
 	}
 	
+	private static void indexIOTest() {
+		try {
+			Index index = IndexIO.indexFromFile("index_1000_1000");
+		} catch (Exception e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+	}
+	
 	public static void main(String[] args) {
 		System.setProperty("org.geotools.referencing.forceXY", "true");
 		/*System.out.println("--- indexEntryConstructorTest() ---");
 		indexEntryConstructorTest();*/
-		System.out.println("--- indexEntryOverlayConstructorTest() ---");
-		indexEntryOverlayConstructorTest();
+		/*System.out.println("--- indexEntryOverlayConstructorTest() ---");
+		indexEntryOverlayConstructorTest();*/
 		/*System.out.println("--- indexConstructorTest() ---");
 		indexConstructorTest();*/
+		System.out.println("--- indexIOTest() ---");
+		indexIOTest();
 	}
 }

@@ -24,9 +24,11 @@ import javafx.scene.shape.Polygon;
 public class MapComponent {
 	private static MapView map = null;
 	private static GridLayer gridLayer = null;
+	private static GridLayer selectedTile = null;
 	private static boolean hideGridLayer = false;
 	private static GridLayer highlights = new GridLayer();
 	private static boolean hideHighlights = false;
+	
 	
 	public static MapView getInstance() {
 		if (map != null) return map;
@@ -55,11 +57,12 @@ public class MapComponent {
 			}
 		}
 
-		if (!hideGridLayer) map.addLayer(layer); // Grid
 		gridLayer = layer;
-		/* layer = new GridLayer(); // Highlights
-		if (!hideHighlights) map.addLayer(layer);
-		highlights = layer; */
+		selectedTile = new GridLayer();
+		if (!hideGridLayer) {
+			map.addLayer(gridLayer);
+			map.addLayer(selectedTile);
+		}
 	}
 	
 	public static Polygon addHighlight(List<MapPoint> points, Color stroke,
@@ -67,15 +70,24 @@ public class MapComponent {
 		return highlights.addPolygon(points, stroke, strokeWidth, fill);
 	}
 	
+	public static Polygon setSelectedTile(List<MapPoint> points, Color stroke,
+			double strokeWidth, Color fill) throws Exception {
+		if (selectedTile == null) return null;
+		selectedTile.clear();
+		return selectedTile.addPolygon(points, stroke, strokeWidth, fill);
+	}
+	
 	public static void toggleGrid() {
 		if (gridLayer != null) {
 			try {
 				if (!hideGridLayer) { // Hide
 					map.removeLayer(gridLayer);
+					map.removeLayer(selectedTile);
 					hideGridLayer = true;
 				} else { // Reveal
 					toggleHighlights();
 					map.addLayer(gridLayer);
+					map.addLayer(selectedTile);
 					hideGridLayer = false;
 					toggleHighlights(); // Draw on top
 				}

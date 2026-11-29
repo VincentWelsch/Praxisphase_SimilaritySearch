@@ -1,5 +1,7 @@
 package business.Features;
 
+import java.io.Serializable;
+
 import org.geotools.api.geometry.MismatchedDimensionException;
 import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
@@ -9,7 +11,8 @@ import org.geotools.geometry.Position2D;
 import business.CRS.CRSUtils;
 import business.Geo.UserBoundingBox;
 
-public class Grid {
+public class Grid implements Serializable {
+	private static final long serialVersionUID = 1L;
 	// Grid class
 	public Tile[][] tiles;
 	public Tile[][][] subTiles;
@@ -35,6 +38,7 @@ public class Grid {
 	
 	public int[] find(Position2D pos) throws MismatchedDimensionException,
 	TransformException, FactoryException {
+		if (pos == null) return null;
 		if (!contains(pos)) return null;
 		Position2D posCopy = pos;
 		if (pos.getCoordinateReferenceSystem().equals(CRSUtils.defaultUtm.crs))

@@ -1,5 +1,6 @@
 package business.Features;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,7 +18,8 @@ import business.Geo.Point;
 
 // Inner class
 public record Tile(CoordinateReferenceSystem crs, String id, // Usually UTM
-		double x0, double x1, double y0, double y1) {
+		double x0, double x1, double y0, double y1) implements Serializable {
+	private static final long serialVersionUID = 1L;
 	
 	public boolean contains(double x, double y, boolean inclusive) {
 		if (x >= x0 && (x < x1 || (inclusive && x == x1))

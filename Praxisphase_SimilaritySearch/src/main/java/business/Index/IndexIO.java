@@ -7,8 +7,8 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 
 public class IndexIO {
-	private final static String E_FILE_PATH = "entries/";
-	private final static String I_FILE_PATH = "indices/";
+	public final static String E_FILE_PATH = "entries/";
+	public final static String I_FILE_PATH = "indices/";
 	
 	public static String getFileName(String entryID) {
 		return entryID + ".txt";
@@ -22,6 +22,7 @@ public class IndexIO {
 		ObjectOutputStream oos = new ObjectOutputStream(fos);
 		oos.writeObject(indexEntry);
 		oos.close();
+		oos.flush();
 		return fileName;
 	}
 	
@@ -42,15 +43,18 @@ public class IndexIO {
 		String fileName = getFileName(index.id);
 		FileOutputStream fos = new FileOutputStream(
 				I_FILE_PATH + fileName);
+		System.out.println(I_FILE_PATH + fileName); // DEBUG
 		ObjectOutputStream oos = new ObjectOutputStream(fos);
 		oos.writeObject(index);
 		oos.close();
+		oos.flush();
 		return fileName;
 	}
 	
 	public static Index indexFromFile(String indexID)
 			throws IOException, ClassNotFoundException {
 		String fileName = getFileName(indexID);
+		System.out.println(I_FILE_PATH + fileName); // DEBUG
 		FileInputStream fis = new FileInputStream(
 				I_FILE_PATH + fileName);
 		ObjectInputStream ois = new ObjectInputStream(fis);
