@@ -7,12 +7,6 @@ import java.util.Map;
 public class StreetEntry extends FeatureEntry implements Serializable {
 	private static final long serialVersionUID = 1L;
 	/**
-	 * Used in combination with Stat. Tells whether a Stat is of type
-	 * int, double, Map&ltInteger, Integer&gt, or Map&ltInteger, Double&gt.
-	 */
-	public enum StatType { intType, doubleType, intMap, doubleMap, undefined; }
-	
-	/**
 	 * Contains type and OSMnx field for relevant statistics concerning
 	 * street networks.
 	 */
@@ -63,19 +57,19 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 				"undefined");
 		
 		public StatType statType;
-		public String originKey;
+		public String altKey;
 		
 		public static SStat match(String key) {
 			for (SStat stat: values()) {
-				if(stat.originKey.equals(key))
+				if(stat.altKey.equals(key))
 					return stat;
 			}
 			return SStat.undefined;
 		}
 		
-		SStat(StatType statType, String originKey) {
+		SStat(StatType statType, String altKey) {
 			this.statType = statType;
-			this.originKey = originKey;
+			this.altKey = altKey;
 		}
 	}
 	

@@ -151,6 +151,9 @@ public class View {
 	private ComboBox<NetworkType> networkType = new ComboBox<>();
 	
 	// Data
+	private TitledPane weigthsGroup = new TitledPane();
+	private VBox weightsRows = new VBox();
+	
 	private TitledPane matchesGroup = new TitledPane();
 	private BorderPane matchesGrid = new BorderPane();
 	private HBox matchesHeader = new HBox();

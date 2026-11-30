@@ -9,8 +9,9 @@ import business.CRS.CRSUtils;
 import business.Features.BuildingsEntry.BStat;
 import business.Features.Landuse;
 import business.Features.LanduseEntry;
+import business.Features.Pair;
+import business.Features.StatType;
 import business.Features.StreetEntry.SStat;
-import business.Features.StreetEntry.StatType;
 import business.Index.IndexEntry;
 import gui.Map.MapComponent;
 import gui.dialog.DialogUtils;
@@ -27,17 +28,6 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 
 public class IndexEntryNode extends BorderPane {
-	public class Pair<K, V> {
-		protected K key;
-		protected V value;
-		public K getKey() { return key; }
-		public V getValue() { return value; }
-		protected Pair(K key, V value) {
-			this.key = key;
-			this.value = value;
-		}
-	}
-	
 	protected Model model;
 	protected IndexEntry entry;
 	protected HBox header = new HBox();

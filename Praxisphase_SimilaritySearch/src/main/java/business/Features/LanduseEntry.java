@@ -13,6 +13,30 @@ import business.Features.BuildingsEntry.Build;
 
 public class LanduseEntry extends FeatureEntry implements Serializable{
 	private static final long serialVersionUID = 1L;
+	
+	public enum LStat {
+		area(StatType.doubleType, "area"),
+		areaShare(StatType.doubleType, "area_share"),
+		undefined(StatType.undefined, "undefined");
+		
+		public StatType statType;
+		public String altKey;
+		
+		public LStat match(String key) {
+			for (LStat stat: LStat.values()) {
+				if (stat.toString().equals(key)
+						|| stat.altKey.equals(key))
+					return stat;
+			}
+			return LStat.undefined;
+		}
+		
+		LStat(StatType statType, String altKey) {
+			this.statType = statType;
+			this.altKey = altKey;
+		}
+	}
+	
 	private Landuse.Type type = Landuse.Type.undefined;
 	private List<Polygon> polygons = new ArrayList<Polygon>();
 	private double area = Double.NaN;

@@ -8,9 +8,9 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import business.Features.StatType;
 import business.Features.StreetEntry;
 import business.Features.StreetEntry.SStat;
-import business.Features.StreetEntry.StatType;
 
 public class Parser {
 	// TODO: Make env

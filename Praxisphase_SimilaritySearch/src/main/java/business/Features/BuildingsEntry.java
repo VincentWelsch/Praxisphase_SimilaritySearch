@@ -18,8 +18,35 @@ public class BuildingsEntry extends FeatureEntry implements Serializable{
 	public record Build(Polygon poly, double area, double circ)
 		implements Serializable {}
 	
-	public enum BStat { count, circ, area, avgCirc, avgArea,
-		medCirc, medArea, varCirc, varArea; }
+	public enum BStat {
+		count(StatType.intType, "count"),
+		circ(StatType.doubleType, "circ"),
+		area(StatType.doubleType, "area"),
+		avgCirc(StatType.doubleType, "avg_circ"),
+		avgArea(StatType.doubleType, "avg_area"),
+		medCirc(StatType.doubleType, "med_circ"),
+		medArea(StatType.doubleType, "med_area"),
+		varCirc(StatType.doubleType, "var_circ"),
+		varArea(StatType.doubleType, "var_area"),
+		undefined(StatType.undefined, "undefined");
+		
+		public StatType statType;
+		public String altKey;
+		
+		public BStat match(String key) {
+			for (BStat stat: BStat.values()) {
+				if (stat.toString().equals(key)
+						|| stat.altKey.equals(key))
+					return stat;
+			}
+			return BStat.undefined;
+		}
+		
+		BStat(StatType statType, String altKey) {
+			this.statType = statType;
+			this.altKey = altKey;
+		}
+	}
 	
 	private List<Build> builds = new ArrayList<Build>();
 	private int count = 0;
