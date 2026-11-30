@@ -43,9 +43,9 @@ services:
       - OVERPASS_META=no
       - OVERPASS_MODE=init
       - OVERPASS_STOP_AFTER_INIT=false
-      - OVERPASS_PLANET_URL=https://download.geofabrik.de/europe/germany/nordrhein-westfalen/duesseldorf-regbez-latest.osm.pbf
-      # - OVERPASS_PLANET_URL="https://download.geofabrik.de/europe/germany/nordrhein-westfalen-latest.osm.pbf"
-      # - OVERPASS_DIFF_URL="https://download.geofabrik.de/europe/germany/nordrhein-westfalen-updates"
+      # - OVERPASS_PLANET_URL=https://download.geofabrik.de/europe/germany/nordrhein-westfalen/duesseldorf-regbez-latest.osm.pbf
+      - OVERPASS_PLANET_URL=https://download.geofabrik.de/europe/germany/nordrhein-westfalen-latest.osm.pbf
+      - OVERPASS_DIFF_URL=https://download.geofabrik.de/europe/germany/nordrhein-westfalen-updates
       - OVERPASS_RULES_LOAD=10
       - OVERPASS_RATE_LIMIT=no
       - OVERPASS_ALLOW_DUPLICATE_QUERIES=yes
