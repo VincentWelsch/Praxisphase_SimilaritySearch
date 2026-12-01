@@ -64,6 +64,7 @@ public class IndexEntryNode extends BorderPane {
 				<Pair<String, String>, String>("value"));
 		statTable.getColumns().addAll(statName, statValue);
 		statTable.setItems(getEntryStatList());
+		statTable.getSortOrder().add(statName);
 		
 		// Footer
 		footer.getChildren().addAll(flyToEntry, selectEntry);

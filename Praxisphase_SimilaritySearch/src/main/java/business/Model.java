@@ -3,12 +3,17 @@ package business;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 import org.geotools.api.referencing.operation.TransformException;
 
 import business.CRS.CRSUtils;
 import business.Features.Grid;
+import business.Features.Pair;
+import business.Features.Stat;
+import business.Features.StatType;
 import business.Geo.UserBoundingBox;
 import business.Index.Index;
 import business.Index.IndexEntry;
@@ -21,6 +26,8 @@ import javafx.scene.paint.Color;
 
 public class Model {
 	public enum SearchStrategy { DEFAULT; }
+	
+	private static final double MISSING_STAT_PENALTY = 1.0;
 	
 	private Control control;
 	
@@ -187,29 +194,145 @@ public class Model {
 		return ids;
 	}
 	
-	public void findClosest(int count, SearchStrategy strategy) {
-		if (count <= 0) throw new IllegalArgumentException(
-				"Could not find closest matches: "
-				+ "Count must be positive number.");
+	public double[] findMinMax(String statKey) {
 		if (!hasIndex()) throw new IllegalArgumentException(
 				"Could not find closest matches: "
 				+ "Missing index.");
+		double min = Double.NaN;
+		double max = Double.NaN;
+		
+		Stat<Object> stat = null;
+		
+		// Begin with first entry
+		if (currEntry.consolidated != null) {
+			stat = currIndex.entries[0][0]
+					.consolidated.stats().get(statKey);
+		} else {
+			stat = currIndex.entries[0][0].stats.get(statKey);
+		}
+		
+		if (stat == null) return null;
+		
+		if (stat.getStatType() == StatType.intType) {
+			min = (double)(int) stat.getValue();
+			max = min;
+		} else if (stat.getStatType() == StatType.doubleType) {
+			min = (double) stat.getValue();
+			max = min;
+		}
+		
+		// Loop through index
+		for (int i = 0; i < currIndex.entries.length; i++) {
+			for (int j = 0; j < currIndex.entries[0].length; j++) {
+				if (stat.getStatType() == StatType.intType) {
+					min = Math.min(min, (double)(int) stat.getValue());
+					max = Math.max(max, (double)(int) stat.getValue());
+				} else if (stat.getStatType() == StatType.doubleType) {
+					min = Math.min(min, (double) stat.getValue());
+					max = Math.max(max, (double) stat.getValue());
+				}
+			}
+		}
+		
+		return new double[] {min, max};
+	}
+	
+	public double norm(double x, double min, double max) {
+		return (x - min) / (max - min);
+	};
+	
+	public void findClosest(int count, SearchStrategy strategy,
+			Map<String, Integer> weights) {
+		if (count < 1) throw new IllegalArgumentException(
+				"Could not find closest matches: "
+				+ "Count must be positive number.");
+		if (weights.size() < 1) throw new IllegalArgumentException(
+				"Could not find closest matches: "
+				+ "Emtpy weights.");
+		if (!hasIndex()) throw new IllegalArgumentException(
+				"Could not find closest matches: "
+				+ "Missing index.");
+		if (!hasSelectedEntry()) throw new IllegalArgumentException(
+				"Could not find closest matches: "
+				+ "No entry selected.");
 		
 		matchedEntries = new ArrayList<IndexEntry>();
 		int indexCols = currIndex.entries.length;
 		int indexRows = currIndex.entries[0].length;
-		System.out.println("cols " + indexCols); // DEBUG
-		System.out.println("rows " + indexRows); // DEBUG
-		IndexEntry[] linear = new IndexEntry[indexCols * indexRows];
 		
-		for (int i = 0; i < linear.length; i++)
-			linear[i] = currIndex.entries[i % indexCols][i / indexCols];
+		Map<String, Stat<Object>> stats;
+		Map<String, Stat<Object>> currEntryStats;
+		
+		if (currEntry.consolidated != null) {
+			currEntryStats = currEntry.consolidated.stats();
+		} else {
+			currEntryStats = currEntry.stats;
+		}
+		
+		List<Pair<IndexEntry, Double>> distances = new ArrayList<>();
+		double dist;
+		double[] minMax; double weightP; int weightsTotal = 0;
+		
+		for (Integer weight: weights.values()) weightsTotal += weight;
 		
 		switch (strategy) {
-		case DEFAULT:
-			for (int i = 0; i < count && i < linear.length; i++) // TEST
-				matchedEntries.add(linear[i]); // TEST
-			// TODO
+		case DEFAULT: // Per row
+			for (int y = 0; y < indexRows; y++) {
+				for (int x = 0; x < indexCols; x++) {
+					if (x == currEntryXY[0] && y == currEntryXY[1]) continue;
+					
+					dist = 0.0;
+					IndexEntry entry = currIndex.entries[x][y];
+					if (entry.consolidated != null) {
+						stats = entry.consolidated.stats();
+					} else {
+						stats = entry.stats;
+					}
+					
+					statloop:
+					for (String key: weights.keySet()) {
+						minMax = findMinMax(key);
+						if (minMax == null || !Double.isFinite(minMax[0]))
+							continue statloop;
+						weightP = (double) weights.get(key) / (double) weightsTotal;
+						
+						if (!stats.containsKey(key)) {
+							/* Note:
+							 * Harsh if selected entry is also close to missing
+							 * (i.e. barely any landuse). Currently not punished:
+							 * Keys present in other entry but not selected one.
+							 * */
+							System.out.println("Missing stat: " + key);
+							dist += MISSING_STAT_PENALTY;
+							continue statloop;
+						}
+						
+						Stat<Object> stat = stats.get(key);
+						switch(stat.getStatType()) {
+						case intType:
+							dist += weightP * Math.pow((double)(int) stat.getValue()
+									- (double)(int) currEntryStats.get(key).getValue(),
+									2);
+							break;
+						case doubleType:
+							dist += weightP * Math.pow((double) stat.getValue()
+									- (double) currEntryStats.get(key).getValue(),
+									2);
+							break;
+						default:
+							break;
+						}
+					}
+					distances.add(new Pair<IndexEntry, Double>(entry,
+							Math.sqrt(dist)));
+					System.out.println(entry.id + " " + dist); // DEBUG
+				}
+			}
+			Collections.sort(distances, (a, b)
+					-> a.getValue() < b.getValue() ? -1 :
+						a.getValue() == b.getValue() ? 0 : 1);
+			for (Pair<IndexEntry, Double> pair: distances)
+				matchedEntries.add(pair.getKey());
 			break;
 		}
 	}

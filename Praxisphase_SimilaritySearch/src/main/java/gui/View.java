@@ -3,10 +3,14 @@ package gui;
 import java.awt.Window;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import javax.sql.RowSet;
 
 import org.geotools.api.geometry.MismatchedDimensionException;
 import org.geotools.api.referencing.FactoryException;
@@ -19,6 +23,7 @@ import com.gluonhq.maps.MapView;
 import business.Model;
 import business.CRS.CRSUtils;
 import business.Features.Grid;
+import business.Features.Stat;
 import business.Features.Tile;
 import business.Geo.UserBoundingBox;
 import business.Index.IndexEntry;
@@ -31,6 +36,7 @@ import gui.dialog.DialogUtils;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -61,6 +67,7 @@ import javafx.stage.Stage;
 public class View {
 	public static final int MIN_WINDOW_WIDTH = 1080;
 	public static final int MIN_WINDOW_HEIGHT = 720;
+	public static final int DEFAULT_STAT_WEIGHT = 1;
 	
 	private Control control;
 	private Model model;
@@ -152,7 +159,11 @@ public class View {
 	private ComboBox<NetworkType> networkType = new ComboBox<>();
 	
 	// Data
-	private TitledPane weigthsGroup = new TitledPane();
+	private TitledPane weightsGroup = new TitledPane();
+	private BorderPane weightsGrid = new BorderPane();
+	private HBox weightsHeader = new HBox();
+	private Label weightsTotal = new Label("Total weight: ?");
+	private Button getWeights = new Button("Get weights");
 	private VBox weightsRows = new VBox();
 	
 	private TitledPane matchesGroup = new TitledPane();
@@ -233,6 +244,7 @@ public class View {
 		boundsFromCoord.setPrefWidth(100);
 		boundsInradius.setValueFactory(new SpinnerValueFactory
 				.IntegerSpinnerValueFactory(10, 5000, 500, 10));
+		boundsInradius.setEditable(true);
 		boundsInradius.setPrefWidth(70);
 		boundsPlaceRow.getChildren()
 				.addAll(boundsPlaceInput, boundsFromPlace);
@@ -253,6 +265,8 @@ public class View {
 				.IntegerSpinnerValueFactory(10, 10000, 1000, 10));
 		tileHeight.setValueFactory(new SpinnerValueFactory
 				.IntegerSpinnerValueFactory(10, 10000, 1000, 10));
+		tileWidth.setEditable(true);
+		tileHeight.setEditable(true);
 		setGrid.setPrefWidth(300);
 		gridGrid.setTop(gridWarn);
 		gridGrid.setLeft(tileWidth);
@@ -290,9 +304,18 @@ public class View {
 		queryRows.getChildren().addAll(placesGroup, networkGroup);
 		
 		// Data
+		weightsGroup.setText("Weights");
+		weightsTotal.setPrefWidth(200);
+		getWeights.setPrefWidth(100);
+		weightsHeader.getChildren().addAll(weightsTotal, getWeights);
+		weightsGrid.setTop(weightsHeader);
+		weightsGrid.setCenter(weightsRows);
+		weightsGroup.setContent(weightsGrid);
+		
 		matchesGroup.setText("Matching selected");
 		matchesCount.setValueFactory(new SpinnerValueFactory
 				.IntegerSpinnerValueFactory(1, 100, 2, 1));
+		matchesCount.setEditable(true);
 		matchesHeader.getChildren().addAll(matchesCount, getMatches);
 		matchesGrid.setTop(matchesHeader);
 		matchesGrid.setCenter(matchesRows);
@@ -304,7 +327,7 @@ public class View {
 		entriesGrid.setCenter(entriesRows);
 		entriesGroup.setContent(entriesGrid);
 		
-		dataRows.getChildren().addAll(matchesGroup, entriesGroup);
+		dataRows.getChildren().addAll(weightsGroup, matchesGroup, entriesGroup);
 		
 		// Layout
 		controlRows.setFillWidth(true);
@@ -677,17 +700,32 @@ public class View {
 			}
 		});
 		
+		getWeights.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				if (!model.hasSelectedEntry()) {
+					DialogUtils.getErrorAlert("Get weights",
+							"Could not get weights: "
+							+ "No selected entry.").show();
+				} else {
+					addStatWeightNodes(model);
+				}
+			}
+		});
 		getMatches.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
 				matchesRows.getChildren().clear();
-				model.findClosest(matchesCount.getValue(),
-						Model.SearchStrategy.DEFAULT);
 				MapComponent.clearHighlights();
+				
+				List<IndexEntryNode> matches = new ArrayList<>();
+				addStatWeightNodes(model);
+				
+				model.findClosest(matchesCount.getValue(),
+						Model.SearchStrategy.DEFAULT, getWeights());
 				
 				int matchedCount = model.getMatchedEntries().size();
 				int maxMatches = matchesCount.getValue();
-				List<IndexEntryNode> matches = new ArrayList<>();
 				
+				// Display
 				for (int i = 0; i < maxMatches && i < matchedCount; i++) {
 					IndexEntry entry = model.getMatchedEntries().get(i);
 					matches.add(new IndexEntryNode(model, entry, i));
@@ -766,7 +804,6 @@ public class View {
 				int maxX = model.getGrid().tiles.length;
 				int maxY = model.getGrid().tiles[0].length;
 				
-				System.out.println(direction); // DEBUG
 				switch(direction) {
 				case CENTER:
 					DialogUtils.getInfoAlert("Navigate",
@@ -803,6 +840,44 @@ public class View {
 		} catch(Exception e) {
 			e.printStackTrace();
 		}
+	}
+	
+	private void updateTotalWeight(int totalWeight) {
+		weightsTotal.setText("Total weight: " + totalWeight);
+	}
+	
+	private void addStatWeightNodes(Model model) {
+		if (!model.hasIndex() || !model.hasSelectedEntry()) return;
+		weightsRows.getChildren().clear();
+		
+		Map<String, Stat<Object>> stats;
+		int weightsSum = 0;
+		
+		if (model.getCurrEntry().consolidated != null) {
+			stats = model.getCurrEntry().consolidated.stats();
+		} else {
+			stats = model.getCurrEntry().stats;
+		}
+		
+		List<StatWeightNode> nodes = new ArrayList<>();
+		
+		for (String key: stats.keySet()) {
+			nodes.add(new StatWeightNode(key, DEFAULT_STAT_WEIGHT));
+			weightsSum += DEFAULT_STAT_WEIGHT;
+		}
+
+		updateTotalWeight(weightsSum);
+		
+		weightsRows.getChildren().addAll(nodes);
+	}
+	
+	private Map<String, Integer> getWeights() {
+		Map<String, Integer> weights = new HashMap<>();
+		for (Node node: weightsRows.getChildren())
+			if (node instanceof StatWeightNode)
+				weights.put(((StatWeightNode) node).getStat(),
+						((StatWeightNode) node).getWeight());
+		return weights;
 	}
 	
 	public View(Control control, Model model, Stage primaryStage) {

@@ -92,7 +92,6 @@ public class IndexEntry implements Serializable {
 		reqBuildings.setBoundingBox(bounds);
 		reqBuildings.addElement(Type.way, Area.bbox, "building");
 		reqBuildings.addElement(Type.way, Area.bbox, "abandoned:building");
-		System.out.println(reqBuildings.buildQuery(90)); // DEBUG
 		List<Way> buildsWays = (List<Way>) Request.handleResponse(
 				Request.sendRequest(reqBuildings.buildQuery(90), 90),
 				ResponseUsage.PARSE_WAYS);

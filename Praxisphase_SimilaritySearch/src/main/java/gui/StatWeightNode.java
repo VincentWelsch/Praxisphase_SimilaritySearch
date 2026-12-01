@@ -18,5 +18,9 @@ public class StatWeightNode extends HBox {
 		statLabel.setText(stat);
 		weightSpinner.setValueFactory(new SpinnerValueFactory
 				.IntegerSpinnerValueFactory(0, 100, weight, 1));
+		weightSpinner.setEditable(true);
+		statLabel.setPrefWidth(200);
+		weightSpinner.setPrefWidth(100);
+		getChildren().addAll(statLabel, weightSpinner);
 	}
 }
