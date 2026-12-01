@@ -42,6 +42,7 @@ public class MapComponent {
 			FactoryException {
 		if (map == null) getInstance();
 		if (gridLayer != null) map.removeLayer(gridLayer);
+		if (selectedTile != null) map.removeLayer(selectedTile);
 		
 		GridLayer layer = new GridLayer();
 		for (int i = 0; i < grid.tiles.length; i++) {
@@ -56,7 +57,7 @@ public class MapComponent {
 				}
 			}
 		}
-
+		
 		gridLayer = layer;
 		selectedTile = new GridLayer();
 		if (!hideGridLayer) {
@@ -113,8 +114,13 @@ public class MapComponent {
 		return highlights.removePolygon(polygon);
 	}
 	
+	public static void clearSelectedTile() {
+		if (selectedTile != null)
+			selectedTile.clear();
+	}
 	public static void clearHighlights() {
-		highlights.clear();
+		if (highlights != null)
+			highlights.clear();
 	}
 	
 	public static List<MapPoint> mapPointsFromTile(Tile tile)

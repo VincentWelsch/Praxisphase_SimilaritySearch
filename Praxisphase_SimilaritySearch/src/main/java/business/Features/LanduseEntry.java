@@ -46,6 +46,17 @@ public class LanduseEntry extends FeatureEntry implements Serializable{
 	public double getArea() { return area; }
 	public double getAreaShare() { return areaShare; }
 	
+	public Object get(LStat lStat) {
+		switch(lStat) {
+		case area:
+			return this.area;
+		case areaShare:
+			return this.areaShare;
+		default:
+			return Double.NaN;
+		}
+	}
+	
 	public void setType(Landuse.Type type) { this.type = type; }
 	
 	public void setArea(double area) {

@@ -1,5 +1,6 @@
 package gui;
 
+import java.awt.Window;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -312,6 +313,9 @@ public class View {
 		controlPane.setContent(controlRows);
 		queryPane.setContent(queryRows);
 		dataPane.setContent(dataRows);
+		controlPane.setMaxHeight(700);
+		queryPane.setMaxHeight(700);
+		dataPane.setMaxHeight(700);
 		controlPane.setVbarPolicy(ScrollBarPolicy.ALWAYS);
 		controlPane.setVbarPolicy(ScrollBarPolicy.ALWAYS);
 		queryPane.setVbarPolicy(ScrollBarPolicy.ALWAYS);
@@ -350,10 +354,13 @@ public class View {
 									+ "Missing grid.").show();;
 				} else {
 					try {
+						MapComponent.clearSelectedTile();
+						MapComponent.clearHighlights();
 						model.newIndex(model.getGrid(),
 								placesList.getText(),
 								networkType.getValue());
 					} catch (Exception e) {
+						e.printStackTrace();
 						DialogUtils.getErrorAlert(
 								"New index", e.getMessage()).show();;
 					}
@@ -367,6 +374,8 @@ public class View {
 							"Could not create index: Missing grid.").show();
 				} else {
 					try {
+						MapComponent.clearSelectedTile();
+						MapComponent.clearHighlights();
 						model.newOverlapIndex(model.getGrid(),
 								placesList.getText(), networkType.getValue());
 					} catch (Exception e) {
@@ -384,8 +393,8 @@ public class View {
 				
 				if (result.isPresent() && !result.isEmpty()) {
 					try {
-						System.out.println(result.get());
-						System.out.println(result.get().length());
+						MapComponent.clearSelectedTile();
+						MapComponent.clearHighlights();
 						model.loadIndex(result.get());
 					} catch (Exception e) {
 						DialogUtils.getErrorAlert(
@@ -408,6 +417,8 @@ public class View {
 		});
 		clearIndex.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
+				MapComponent.clearSelectedTile();
+				MapComponent.clearHighlights();
 				model.clearIndex();
 			}
 		});
@@ -668,15 +679,25 @@ public class View {
 		
 		getMatches.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
+				matchesRows.getChildren().clear();
 				model.findClosest(matchesCount.getValue(),
 						Model.SearchStrategy.DEFAULT);
+				MapComponent.clearHighlights();
+				
 				int matchedCount = model.getMatchedEntries().size();
 				int maxMatches = matchesCount.getValue();
 				List<IndexEntryNode> matches = new ArrayList<>();
 				
 				for (int i = 0; i < maxMatches && i < matchedCount; i++) {
-					matches.add(new IndexEntryNode(model,
-							model.getMatchedEntries().get(i), i));
+					IndexEntry entry = model.getMatchedEntries().get(i);
+					matches.add(new IndexEntryNode(model, entry, i));
+					
+					int[] xy = model.getCurrIndex().find(entry);
+					try {
+						MapComponent.addHighlight(MapComponent.mapPointsFromTile(
+								model.getGrid().tiles[xy[0]][xy[1]]),
+								Color.PURPLE, 1.0, Color.rgb(50, 0, 50, 0.5));
+					} catch (Exception e) {}
 				}
 				
 				matchesRows.getChildren().addAll(matches);
@@ -684,6 +705,7 @@ public class View {
 		});
 		getEntries.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
+				entriesRows.getChildren().clear();
 				IndexEntry[][] entries = model.getCurrIndex().entries;
 				int indexCols = entries.length;
 				int indexRows = entries[0].length;

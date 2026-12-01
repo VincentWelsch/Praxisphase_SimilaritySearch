@@ -40,21 +40,22 @@ import business.Overpass.Request.ResponseUsage;
 
 public class IndexEntry implements Serializable {
 	private static final long serialVersionUID = 1L;
+	private static final int DEFAULT_MIN_OVERRULE_COUNT = 2;
+	private static final int DEFAULT_MIN_SUB_COUNT = 1;
 
 	/** Used to bundle different entry types together. */
-	private record FeatureRecord(
+	public record FeatureRecord(
 			StreetEntry streetEntry,
 			BuildingsEntry buildingsEntry,
 			Map<Landuse.Type, LanduseEntry> landuseEntries) {}
 	
-	private record ConsolidatedEntry(
+	public record ConsolidatedEntry(
 			Map<String, Stat<Object>> stats,
 			Map<String, Double> variances) {}
 	
 	public String id;
-	public StreetEntry streetEntry;
-	public BuildingsEntry buildingsEntry;
-	public Map<Landuse.Type, LanduseEntry> landuseEntries;
+	public Map<String, Stat<Object>> stats;
+	public ConsolidatedEntry consolidated = null;
 	
 	public static String getDefaultPlaces() {
 		String places = "{"
@@ -89,6 +90,9 @@ public class IndexEntry implements Serializable {
 		// BuildingsEntry and Landuse require ways
 		Request reqBuildings = new Request();
 		reqBuildings.setBoundingBox(bounds);
+		reqBuildings.addElement(Type.way, Area.bbox, "building");
+		reqBuildings.addElement(Type.way, Area.bbox, "abandoned:building");
+		System.out.println(reqBuildings.buildQuery(90)); // DEBUG
 		List<Way> buildsWays = (List<Way>) Request.handleResponse(
 				Request.sendRequest(reqBuildings.buildQuery(90), 90),
 				ResponseUsage.PARSE_WAYS);
@@ -146,12 +150,8 @@ public class IndexEntry implements Serializable {
 		return avgOf(copy);
 	}
 	
-	public static List<Stat<Object>> toList(FeatureRecord featureRecord) {
-		return new IndexEntry(featureRecord).toList();
-	}
-	
 	@SuppressWarnings("unchecked")
-	public Map<String, Stat<Object>> getStats() {
+	public static Map<String, Stat<Object>> getStats(FeatureRecord features) {
 		Map<String, Stat<Object>> stats = new HashMap<>();
 		Stat<Object> stat = null;
 		
@@ -159,25 +159,30 @@ public class IndexEntry implements Serializable {
 			stat = null;
 			switch(sStat.statType) {
 			case intType:
-				if ((int) streetEntry.get(sStat) != -1)
+				if ((int) features.streetEntry().get(sStat) != -1)
 					stat = new Stat<Object>(sStat,
-							(int) streetEntry.get(sStat));
+							(int) features.streetEntry().get(sStat));
 				break;
 			case doubleType:
-				if ((double) streetEntry.get(sStat) != Double.NaN)
+				if ((double) features
+						.streetEntry().get(sStat) != Double.NaN)
 					stat = new Stat<Object>(sStat,
-							(double) streetEntry.get(sStat));
+							(double) features.streetEntry().get(sStat));
 					stats.put(stat.getKey(), stat);
 				break;
 			case intMap:
-				if ((Map<Integer, Integer>) streetEntry.get(sStat) != null)
+				Object temp1 = features.streetEntry().get(sStat);
+				if (temp1 != null && temp1 instanceof Map<?, ?>)
 					stat = new Stat<Object>(sStat,
-							(Map<Integer, Integer>) streetEntry.get(sStat));
+							(Map<Integer, Integer>) features
+							.streetEntry().get(sStat));
 				break;
 			case doubleMap:
-				if ((Map<Integer, Double>) streetEntry.get(sStat) != null)
+				Object temp2 = features.streetEntry().get(sStat); 
+				if (temp2 != null && temp2 instanceof Map<?, ?>)
 					stat = new Stat<Object>(sStat,
-							(Map<Integer, Double>) streetEntry.get(sStat));
+							(Map<Integer, Double>) features
+							.streetEntry().get(sStat));
 				break;
 			default:
 				break;
@@ -190,14 +195,17 @@ public class IndexEntry implements Serializable {
 			stat = null;
 			switch(bStat.statType) {
 			case intType:
-				if ((int) buildingsEntry.get(bStat) != -1)
+				if ((int) features.buildingsEntry().get(bStat) != -1)
 					stat = new Stat<Object>(bStat,
-							(int) buildingsEntry.get(bStat));
+							(int) features
+							.buildingsEntry().get(bStat));
 				break;
 			case doubleType:
-				if ((double) buildingsEntry.get(bStat) != Double.NaN)
+				if ((double) features
+						.buildingsEntry().get(bStat) != Double.NaN)
 					stat = new Stat<Object>(bStat,
-							(double) buildingsEntry.get(bStat));
+							(double) features
+							.buildingsEntry().get(bStat));
 				break;
 			default:
 				break;
@@ -206,12 +214,13 @@ public class IndexEntry implements Serializable {
 				stats.put(stat.getKey(), stat);
 		}
 		
-		for (Landuse.Type landuse: landuseEntries.keySet()) {
+		for (Landuse.Type landuse: features.landuseEntries().keySet()) {
 			for (LStat lStat: LStat.values()) {
 				stat = null;
 				switch(lStat.statType) {
 				case doubleType:
-					double value = (double) landuseEntries.get(landuse).getArea();
+					double value = (double) features
+					.landuseEntries().get(landuse).get(lStat);
 					if(value != Double.NaN)
 						stat = new Stat<Object>(lStat, landuse, value);
 				default:
@@ -231,23 +240,18 @@ public class IndexEntry implements Serializable {
 	
 	/**
 	 * 
-	 * @param id of the entry
-	 * @param minOverruleCount is min key count among subs to include key despite missing in main 
-	 * @param minSubKeyCount is min key count among subs for stat to be consolidated
+	 * @param minOverruleCount is min key count among subs
+	 * to include key despite missing in main 
+	 * @param minSubKeyCount is min key count among subs
+	 * for stat to be consolidated
 	 * @param stats as map of key as and key-value pair as value
-	 * @param subEntries
+	 * @param subEntries same as stats but in a list
 	 * @return
-	 * @throws Exception 
 	 */
-	public static ConsolidatedEntry consolidate(
-			String id, int minOverruleCount, int minSubKeyCount,
+	public static Map<String, Integer> getFilteredKeys(
+			int minOverruleCount, int minSubKeyCount,
 			Map<String, Stat<Object>> stats,
-			List<Map<String, Stat<Object>>> subEntries) throws Exception {
-		int subCount = subEntries.size();
-		
-		log(String.format("Consolidating %s and %d subentries...",
-				id, subCount));
-		
+			List<Map<String, Stat<Object>>> subEntries) {
 		Set<String> keys = stats.keySet();
 		Set<String> subKeys = new HashSet<>();
 		for (Map<String, Stat<Object>> subEntry: subEntries)
@@ -297,24 +301,66 @@ public class IndexEntry implements Serializable {
 		keys.removeAll(excludedFromMain);
 		missingInMain.removeAll(excludedFromSubs);
 		
-		// Actual consolidation
+		// Keys to return
+		for (String currKey: excludedFromSubs) // Remove counts of excluded
+			if (subKeyCount.containsKey(currKey))
+				subKeyCount.remove(currKey);
+		if (minSubKeyCount < 1)
+			for (String currKey: keys) // Add main keys with count 0
+				if (!subKeyCount.containsKey(currKey))
+					subKeyCount.put(currKey, 0);
+		
+		return subKeyCount;
+	}
+	
+	/**
+	 * 
+	 * @param id of the entry
+	 * @param minOverruleCount is min key count among subs
+	 * to include key despite missing in main 
+	 * @param minSubKeyCount is min key count among subs
+	 * for stat to be consolidated
+	 * @param stats as map of key as and key-value pair as value
+	 * @param subEntries same as stats but in a list
+	 * @return
+	 * @throws Exception 
+	 */
+	public static ConsolidatedEntry consolidate(
+			String id, int minOverruleCount, int minSubKeyCount,
+			Map<String, Stat<Object>> stats,
+			List<Map<String, Stat<Object>>> subEntries) throws Exception {
+		int subCount = subEntries.size();
+		
+		log(String.format("Consolidating %s and %d subentries...",
+				id, subCount));
+		
+		Map<String, Integer> keyMap = getFilteredKeys(
+				minOverruleCount, minSubKeyCount,
+				stats, subEntries);
+		
+		// Consolidation
 		Stat<Object> stat = null;
 		Map<String, Stat<Object>> c_stats = new HashMap<>();
 		Map<String, Double> c_var = new HashMap<>();
 		int[] intValues; double doubleValues[];
 		int added; double avg;
+		boolean inMain;
 		
-		log("  Looping through keys in main...");
+		log("  Looping through keys...");
 		
-		for (String currKey: keys) {
-			stat = stats.get(currKey);
+		keyloop:
+		for (String currKey: keyMap.keySet()) { // May contain keys not in main entry
+			inMain = stats.containsKey(currKey);
+			if (inMain) stat = stats.get(currKey);
 			added = 0;
 			
 			switch(stat.getStatType()) {
 			case intType:
-				intValues = new int[1 + subKeyCount.get(currKey)];
-				intValues[0] = (int) stats.get(currKey).getValue();
-				added++;
+				intValues = new int[inMain ? 1 : 0 + keyMap.get(currKey)];
+				if (inMain) { // Make stat of main entry first first if present
+					intValues[0] = (int) stats.get(currKey).getValue();
+					added++;
+				}
 				
 				// Fill values
 				for (Map<String, Stat<Object>> currSubEntry: subEntries) {
@@ -335,10 +381,13 @@ public class IndexEntry implements Serializable {
 				c_stats.put(currKey, new Stat<Object>(currKey, avg,
 						stat.getEntryType().toC(), StatType.doubleType));
 				c_var.put(currKey, varOf(intValues));
+				break;
 			case doubleType:
-				doubleValues = new double[1 + subKeyCount.get(currKey)];
-				doubleValues[0] = (double) stats.get(currKey).getValue();
-				added++;
+				doubleValues = new double[inMain ? 1 : 0 + keyMap.get(currKey)];
+				if (inMain) {
+					doubleValues[0] = (double) stats.get(currKey).getValue();
+					added++;
+				}
 				
 				// Fill values
 				for (Map<String, Stat<Object>> currSubEntry: subEntries) {
@@ -358,279 +407,16 @@ public class IndexEntry implements Serializable {
 				c_stats.put(currKey, new Stat<Object>(currKey, avg,
 						stat.getEntryType().toC(), StatType.doubleType));
 				c_var.put(currKey, varOf(doubleValues));
+				break;
 			default:
 				log("    Skipping " + currKey + " (map)");
-				continue;
+				continue keyloop;
 			}
-		}
-		
-		log("  Looping through keys not in main...");
-		for (String currKey: missingInMain) {
-			stat = stats.get(currKey);
-			added = 0;
-			
-			switch(stat.getStatType()) {
-			case intType:
-				intValues = new int[subKeyCount.get(currKey)];
-				
-				// Fill values
-				for (Map<String, Stat<Object>> currSubEntry: subEntries) {
-					if (added == intValues.length) break;
-					if (!currSubEntry.containsKey(currKey)) continue;
-					intValues[added] = (int) currSubEntry
-							.get(currKey).getValue();
-					added++;
-				}
-				
-				if (added != intValues.length) throw new Exception(
-						"Could not consolidate entry: "
-						+ "Key count mismatch for stat " + currKey + ".");
-				
-				// Calculate
-				// Note: intType is converted to doubleType
-				avg = avgOf(intValues);
-				c_stats.put(currKey, new Stat<Object>(currKey, avg,
-						stat.getEntryType().toC(), StatType.doubleType));
-				c_var.put(currKey, varOf(intValues));
-			case doubleType:
-				doubleValues = new double[subKeyCount.get(currKey)];
-				
-				// Fill values
-				for (Map<String, Stat<Object>> currSubEntry: subEntries) {
-					if (added == doubleValues.length) break;
-					if (!currSubEntry.containsKey(currKey)) continue;
-					doubleValues[added] = (double) currSubEntry
-							.get(currKey).getValue();
-					added++;
-				}
-				
-				if (added != doubleValues.length) throw new Exception(
-						"Could not consolidate entry: "
-						+ "Key count mismatch for stat " + currKey + ".");
-				
-				// Calculate
-				avg = avgOf(doubleValues);
-				c_stats.put(currKey, new Stat<Object>(currKey, avg,
-						stat.getEntryType().toC(), StatType.doubleType));
-				c_var.put(currKey, varOf(doubleValues));
-			default:
-				log("    Skipping " + currKey + " (map)");
-				continue;
-			}
+			log("    Consolidated " + currKey + (!inMain ? "(not in main)" : ""));
+			log("      var          " + c_var.get(currKey));
 		}
 		
 		return new ConsolidatedEntry(c_stats, c_var);
-	}
-	
-	@Deprecated
-	private static ConsolidatedEntry consolidateStreetEntries(
-			String id, StreetEntry se0, // Main tile
-			StreetEntry se1, StreetEntry se2, // Q1, Q2
-			StreetEntry se3, StreetEntry se4) { // Q3, Q4
-		Map<String, Double> variances = new HashMap<String, Double>();
-		StreetEntry seCon = new StreetEntry();
-		double temp;
-		
-		statloop:
-		for (SStat stat: SStat.values()) {
-			switch(stat.statType) {
-			case intType:
-				int[] intValues = new int[] {
-						se0 == null || (int) se0.get(stat) == -1 ? 0 : (int) se0.get(stat),
-						se1 == null || (int) se0.get(stat) == -1 ? 0 : (int) se1.get(stat),
-						se2 == null || (int) se0.get(stat) == -1 ? 0 : (int) se2.get(stat),
-						se3 == null || (int) se0.get(stat) == -1 ? 0 : (int) se3.get(stat),
-						se4 == null || (int) se0.get(stat) == -1 ? 0 : (int) se4.get(stat)};
-				/*for (int value: intValues)
-					if (value == -1) continue statloop;*/
-				seCon.set(stat, (int) Math.round(avgOf(intValues)));
-				
-				// Between all
-				variances.put(id + "_" + stat.toString() + "_all",
-						varOf(List.of((double) intValues[0],
-								(double) intValues[1], (double) intValues[2],
-								(double) intValues[3], (double) intValues[4])));
-				// Between main and consolidated entry (which includes main)
-				variances.put(id + "_" + stat.toString() + "_consolidated",
-						varOf(List.of((double) intValues[0],
-								(double)(int) seCon.get(stat))));
-				// Between main and aggregated subtiles (which exclude main)
-				temp = ((double)(int) seCon.get(stat) * 5 - intValues[0]) / 4; 
-				variances.put(id + "_" + stat.toString() + "_subtiles",
-						varOf(List.of((double) intValues[0], temp)));
-				break;
-			case doubleMap:
-				continue statloop;
-			case doubleType:
-				double[] doubleValues = new double[] {
-						se0 == null || (double) se0.get(stat) == Double.NaN ?
-								0.0 : (double) se0.get(stat),
-						se1 == null || (double) se1.get(stat) == Double.NaN ?
-								0.0 : (double) se1.get(stat),
-						se2 == null || (double) se2.get(stat) == Double.NaN ?
-								0.0 : (double) se2.get(stat),
-						se3 == null || (double) se3.get(stat) == Double.NaN ?
-								0.0 : (double) se3.get(stat),
-						se4 == null || (double) se4.get(stat) == Double.NaN ?
-								0.0 : (double) se4.get(stat)};
-				for (double value: doubleValues)
-					if (!Double.isFinite(value)) continue statloop;
-				seCon.set(stat, avgOf(doubleValues));
-				
-				// Between all
-				variances.put(id + "_" + stat.toString() + "_all",
-						varOf(List.of(doubleValues[0],
-								doubleValues[1], doubleValues[2],
-								doubleValues[3], doubleValues[4])));
-				// Between main and consolidated entry (which includes main)
-				variances.put(id + "_" + stat.toString() + "_consolidated",
-						varOf(List.of(doubleValues[0],
-								(double) seCon.get(stat))));
-				// Between main and aggregated subtiles (which exclude main)
-				temp = ((double) seCon.get(stat) * 5 - doubleValues[0]) / 4; 
-				variances.put(id + "_" + stat.toString() + "_subtiles",
-						varOf(List.of(doubleValues[0], temp)));
-				break;
-			case intMap:
-				continue statloop;
-			default:
-				continue statloop;
-			}
-		}
-		
-		return new ConsolidatedEntry(seCon, variances);
-	}
-	
-	@Deprecated
-	private static ConsolidatedEntry consolidateBuildingsEntries(
-			String id, BuildingsEntry be0, // Main tile
-			BuildingsEntry be1, BuildingsEntry be2, // Q1, Q2
-			BuildingsEntry be3, BuildingsEntry be4) { // Q3, Q4
-		BuildingsEntry beCon = new BuildingsEntry();
-		Map<String, Double> variances = new HashMap<String, Double>();
-		
-		// Count
-		double conCount = avgOf(new int[] {
-				be0.getCount(),
-				be1.getCount(), be2.getCount(),
-				be3.getCount(), be4.getCount()});
-		beCon.set(BStat.count, conCount);
-		variances.put(id + "_count_all",
-				varOf(List.of((double) be0.getCount(),
-				(double) be1.getCount(), (double) be2.getCount(),
-				(double) be3.getCount(), (double) be4.getCount())));
-		variances.put(id + "_count_consolidated",
-				varOf(List.of((double) be0.getCount(), conCount)));
-		variances.put(id + "_count_subtiles",
-				varOf(List.of((double) be0.getCount(),
-						(conCount * 5 - be0.getCount()) / 4)));
-		
-		// Remaining
-		for (BStat stat: BStat.values()) {
-			if (stat == BStat.count) continue;
-			double conValue = avgOf(new double[] {
-					be0.get(stat),
-					be1.get(stat), be2.get(stat),
-					be3.get(stat), be4.get(stat)});
-			beCon.set(stat, conValue);
-			variances.put(id + "_" + stat.toString() + "_all",
-					varOf(List.of(be0.get(stat),
-							be1.get(stat), be2.get(stat),
-							be3.get(stat), be4.get(stat))));
-			variances.put(id + "_" + stat.toString() + "_consolidated",
-					varOf(List.of(be0.get(stat), conValue)));
-			variances.put(id + "_" + stat.toString() + "_subtiles",
-					varOf(List.of(be0.get(stat),
-							(conValue * 5 - be0.get(stat)) / 4)));
-		}
-		
-		return new ConsolidatedEntry(beCon, variances);
-	}
-	
-	@Deprecated
-	private static Map<Landuse.Type, ConsolidatedEntry> consolidateLanduseEntries(
-			String id,
-			Map<Landuse.Type, LanduseEntry> le0, // Main tile
-			Map<Landuse.Type, LanduseEntry> le1, // Q1
-			Map<Landuse.Type, LanduseEntry> le2, // Q2
-			Map<Landuse.Type, LanduseEntry> le3, // Q3
-			Map<Landuse.Type, LanduseEntry> le4) { // Q4
-		Map<Landuse.Type, LanduseEntry> leCon =
-				new HashMap<Landuse.Type, LanduseEntry>();
-		Map<Landuse.Type, ConsolidatedEntry> wrapper = new HashMap<>();
-		Map<String, Double> variances = new HashMap<>();
-		
-		for (Landuse.Type landuse: Landuse.Type.values()) {
-			variances.clear();
-			// Area
-			double[] areas = new double[] { // Handle missing landuse in entry
-					le0.containsKey(landuse) ?
-							le0.get(landuse).getArea() : Double.NaN,
-					le1.containsKey(landuse) ?
-							le1.get(landuse).getArea() : Double.NaN,
-					le2.containsKey(landuse) ?
-							le2.get(landuse).getArea() : Double.NaN,
-					le3.containsKey(landuse) ?
-							le3.get(landuse).getArea() : Double.NaN,
-					le4.containsKey(landuse) ?
-							le4.get(landuse).getArea() : Double.NaN};
-			for (int i = 0; i < areas.length; i++) // Handle NaN
-				if (!Double.isFinite(areas[i]))
-					areas[i] = 0.0;
-			
-			double conArea = avgOf(areas);
-			if (!leCon.containsKey(landuse))
-				leCon.put(landuse, new LanduseEntry(landuse));
-			leCon.get(landuse).setArea(conArea);
-			
-			if (!Double.isFinite(conArea) || !le0.containsKey(landuse)) continue;
-			variances.put(id + landuse + "_area_all",
-					varOf(List.of(areas[0],
-							areas[1], areas[2], areas[3], areas[4])));
-			variances.put(id + landuse + "_area_consolidated",
-					varOf(List.of(areas[0],
-							conArea)));
-			variances.put(id + landuse + "_area_subtiles",
-					varOf(List.of(areas[0],
-							(conArea * 5 - areas[0]) / 4)));
-			
-			// Area share
-			double[] areaShares = new double[] { // Handle missing landuse in entry
-					le0.containsKey(landuse) ?
-							le0.get(landuse).getAreaShare() : Double.NaN,
-					le1.containsKey(landuse) ?
-							le1.get(landuse).getAreaShare() : Double.NaN,
-					le2.containsKey(landuse) ?
-							le2.get(landuse).getAreaShare() : Double.NaN,
-					le3.containsKey(landuse) ?
-							le3.get(landuse).getAreaShare() : Double.NaN,
-					le4.containsKey(landuse) ?
-							le4.get(landuse).getAreaShare() : Double.NaN};
-			for (int i = 0; i < areaShares.length; i++) // Handle NaN
-				if (!Double.isFinite(areaShares[i]))
-					areaShares[i] = 0.0;
-			
-			double conAreaShare = avgOf(areaShares);
-			if (leCon.containsKey(landuse))
-				leCon.put(landuse, new LanduseEntry(landuse));
-			leCon.get(landuse).setAreaShare(conAreaShare);
-			
-			variances.put(id + landuse + "_areaShare_all",
-					varOf(List.of(areaShares[0],
-							areaShares[1], areaShares[2],
-							areaShares[3], areaShares[4])));
-			variances.put(id + landuse + "_areaShare_consolidated",
-					varOf(List.of(areaShares[0],
-							conAreaShare)));
-			variances.put(id + landuse + "_areaShare_subtiles",
-					varOf(List.of(areaShares[0],
-							(conAreaShare * 5 - areaShares[0]) / 4)));
-			
-			// Put singular LanduseEntry
-			wrapper.put(landuse, new ConsolidatedEntry(leCon.get(landuse), variances));
-		}
-			
-		return wrapper;
 	}
 	
 	/** Creates an IndexEntry from solely the main tile.
@@ -651,72 +437,65 @@ public class IndexEntry implements Serializable {
 					TransformException, FactoryException,
 					IOException, InterruptedException,
 					ExecutionException {
-		FeatureRecord tileRec = getFeatures(tile,
+		FeatureRecord mainRec = getFeatures(tile,
 				places, networkType);
+		this.stats = getStats(mainRec);
 		this.id = tile.id().replace("tile", "index_entry");
-		this.streetEntry = tileRec.streetEntry();
-		this.buildingsEntry = tileRec.buildingsEntry();
-		this.landuseEntries = tileRec.landuseEntries();
 	}
 	
-	/** Creates an IndexEntry. Consolidates features
-	 * from the main tile and its sub-tiles.
+	/** Creates an IndexEntry and consolidates the main
+	 * entry with subentries.
 	 * 
 	 * @param tile
 	 * @param subTiles
 	 * @param places
 	 * @param networkType
-	 * @throws MismatchedDimensionException
-	 * @throws TransformException
-	 * @throws FactoryException
-	 * @throws IOException
-	 * @throws InterruptedException
-	 * @throws ExecutionException
+	 * @param minOverruleCount is min key count among subs
+	 * to include key despite missing in main 
+	 * @param minSubKeyCount is min key count among subs
+	 * for stat to be consolidated
+	 * @throws Exception
 	 */
-	@Deprecated
 	public IndexEntry(Tile tile, Tile[] subTiles,
-			String places, NetworkType networkType)
-					throws MismatchedDimensionException,
-					TransformException, FactoryException,
-					IOException, InterruptedException,
-					ExecutionException {
-		FeatureRecord tileRec = getFeatures(tile,
+			String places, NetworkType networkType,
+			int minOverruleCount, int minSubKeyCount)
+					throws Exception {
+		FeatureRecord mainRec = getFeatures(tile,
 				places, networkType);
-		FeatureRecord tileQ1Rec = getFeatures(subTiles[0],
-				places, networkType);
-		FeatureRecord tileQ2Rec = getFeatures(subTiles[1],
-				places, networkType);
-		FeatureRecord tileQ3Rec = getFeatures(subTiles[2],
-				places, networkType);
-		FeatureRecord tileQ4Rec = getFeatures(subTiles[3],
-				places, networkType);
+		FeatureRecord[] subRecs = new FeatureRecord[subTiles.length];
 		
+		for (int i = 0; i < subRecs.length; i++)
+			subRecs[i] = getFeatures(subTiles[i], places, networkType);
+		
+		Map<String, Stat<Object>> stats = getStats(mainRec);
+		List<Map<String, Stat<Object>>> subStats = new ArrayList<>();
+		for (FeatureRecord subRec: subRecs)
+			subStats.add(getStats(subRec));
+		
+		// TODO: Save stats of subentries somewhere? Maybe in another file?
 		this.id = tile.id().replace("tile", "index_entry");
-		ConsolidatedEntry seCon = consolidateStreetEntries(
-				this.id, tileRec.streetEntry(),
-				tileQ1Rec.streetEntry(), tileQ2Rec.streetEntry(),
-				tileQ3Rec.streetEntry(), tileQ4Rec.streetEntry());
-		ConsolidatedEntry beCon = consolidateBuildingsEntries(
-				this.id, tileRec.buildingsEntry(),
-				tileQ1Rec.buildingsEntry(), tileQ2Rec.buildingsEntry(),
-				tileQ3Rec.buildingsEntry(), tileQ4Rec.buildingsEntry());
-		Map<Landuse.Type, ConsolidatedEntry> leCon = consolidateLanduseEntries(
-				this.id, tileRec.landuseEntries(),
-				tileQ1Rec.landuseEntries(), tileQ2Rec.landuseEntries(),
-				tileQ3Rec.landuseEntries(), tileQ4Rec.landuseEntries());
-		
-		Map<Landuse.Type, LanduseEntry> landuseEntries = new HashMap<>();
-		for (Landuse.Type landuse: leCon.keySet())
-			landuseEntries.put(landuse, (LanduseEntry) leCon.get(landuse).entry());
-		this.landuseEntries = landuseEntries;
-		this.streetEntry = (StreetEntry) seCon.entry();
-		this.buildingsEntry = (BuildingsEntry) beCon.entry();
-		for (String s: seCon.variances().keySet()) System.out.println(s + " " + Math.sqrt(seCon.variances().get(s))); // DEBUG
+		this.stats = stats;
+		this.consolidated = consolidate(this.id,
+				minOverruleCount, minSubKeyCount,
+				stats, subStats);
+	}
+	
+	/** Creates an IndexEntry and consolidates the main
+	 * entry with subentries.
+	 * 
+	 * @param tile
+	 * @param subTiles
+	 * @param places
+	 * @param networkType
+	 * @throws Exception
+	 */
+	public IndexEntry(Tile tile, Tile[] subTiles,
+			String places, NetworkType networkType) throws Exception {
+		this(tile, subTiles, places, networkType,
+				DEFAULT_MIN_OVERRULE_COUNT, DEFAULT_MIN_SUB_COUNT);
 	}
 	
 	public IndexEntry(FeatureRecord featureRecord) {
-		this.landuseEntries = featureRecord.landuseEntries();
-		this.streetEntry = featureRecord.streetEntry();
-		this.buildingsEntry = featureRecord.buildingsEntry();
+		this.stats = getStats(featureRecord);
 	}
 }

@@ -24,7 +24,6 @@ public class IndexTest {
 			List<String> places = new ArrayList<String>();
 			places.add("Solingen");
 			IndexEntry ie = new IndexEntry(tile, Request.formatPlaces(places), NetworkType.drive);
-			System.out.println(ie.streetEntry.getAll());
 		} catch (Exception e) {
 			e.printStackTrace();
 		}

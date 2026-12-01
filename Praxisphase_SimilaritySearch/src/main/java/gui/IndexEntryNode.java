@@ -1,5 +1,7 @@
 package gui;
 
+import java.util.Map;
+
 import org.geotools.geometry.Position2D;
 
 import com.gluonhq.maps.MapPoint;
@@ -10,6 +12,7 @@ import business.Features.BuildingsEntry.BStat;
 import business.Features.Landuse;
 import business.Features.LanduseEntry;
 import business.Features.Pair;
+import business.Features.Stat;
 import business.Features.StatType;
 import business.Features.StreetEntry.SStat;
 import business.Index.IndexEntry;
@@ -106,49 +109,26 @@ public class IndexEntryNode extends BorderPane {
 	private ObservableList<Pair<String, String>> getEntryStatList() {
 		ObservableList<Pair<String, String>> items = FXCollections
 				.observableArrayList();
-		// Street entry
-		for (SStat streetStat: SStat.values()) {
-			if (streetStat.statType == StatType.doubleMap
-					|| streetStat.statType == StatType.intMap
-					|| entry.streetEntry.get(streetStat) == null)
+		Map<String, Stat<Object>> stats;
+		if (entry.consolidated != null) {
+			stats = entry.consolidated.stats();
+		} else {
+			stats = entry.stats;
+		}
+		
+		for (String key: stats.keySet()) {
+			Stat<Object> stat = stats.get(key);
+			switch(stat.getStatType()) {
+			case intType:
+				items.add(new Pair<String, String>(key,
+						"" + (int) entry.stats.get(key).getValue()));
+				break;
+			case doubleType:
+				items.add(new Pair<String, String>(key,
+						"" + (double) entry.stats.get(key).getValue()));
+				break;
+			default:
 				continue;
-			
-			/* double value;
-			if (streetStat.statType == StatType.intType) {
-				value = (double)(int) entry.streetEntry.get(streetStat);
-			} else {
-				value = (double) entry.streetEntry.get(streetStat);
-			}*/
-			
-			items.add(new Pair<String, String>(
-					streetStat.toString(), entry.streetEntry.get(streetStat).toString()));
-		}
-		
-		// Buildings entry
-		for (BStat buildStat: BStat.values()) {
-			/* double value;
-			if (buildStat == BStat.count) {
-				value = (double)(int) entry.buildingsEntry.get(buildStat);
-			} else {
-				value = (double) entry.buildingsEntry.get(buildStat);
-			}*/
-			
-			items.add(new Pair<String, String>(
-					buildStat.toString(), "" + entry.buildingsEntry.get(buildStat)));
-		}
-		
-		// Landuse entry
-		for (Landuse.Type landuse: Landuse.Type.values()) {
-			if (entry.landuseEntries.containsKey(landuse)) {
-				LanduseEntry le = entry.landuseEntries.get(landuse);
-				if (le.getArea() > 0.0) {
-					items.add(new Pair<String, String>(
-							"" + landuse + "_area",
-							"" + le.getArea()));
-					items.add(new Pair<String, String>(
-							"" + landuse + "_areaShare",
-							"" + le.getAreaShare()));
-				}
 			}
 		}
 		

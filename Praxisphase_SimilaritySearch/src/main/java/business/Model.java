@@ -4,10 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
 
-import org.geotools.api.geometry.MismatchedDimensionException;
-import org.geotools.api.referencing.FactoryException;
 import org.geotools.api.referencing.operation.TransformException;
 
 import business.CRS.CRSUtils;
@@ -91,16 +88,12 @@ public class Model {
 		return new ArrayList<String>(places);
 	}
 	
-	public void newIndex(Grid grid, String places, NetworkType networkType)
-			throws MismatchedDimensionException, TransformException,
-			FactoryException, IOException,
-			InterruptedException, ExecutionException {
+	public void newIndex(Grid grid, String places,
+			NetworkType networkType) throws Exception {
 		currIndex = new Index(grid, places, networkType, false);
 	}
 	public void newOverlapIndex(Grid grid, String places,
-			NetworkType networkType) throws MismatchedDimensionException,
-			TransformException, FactoryException, IOException,
-			InterruptedException, ExecutionException {
+			NetworkType networkType) throws Exception {
 		currIndex = new Index(grid, places, networkType, true);
 	}
 	

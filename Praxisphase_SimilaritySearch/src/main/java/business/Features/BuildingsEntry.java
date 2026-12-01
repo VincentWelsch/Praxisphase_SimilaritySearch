@@ -285,7 +285,7 @@ public class BuildingsEntry extends FeatureEntry implements Serializable{
 	 * 
 	 * @return String
 	 */
-	public String fomrat() { return format(", ", ";"); }
+	public String format() { return format(", ", ";"); }
 	
 	public BuildingsEntry() {
 		super(EntryType.building);

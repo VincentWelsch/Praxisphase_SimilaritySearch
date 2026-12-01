@@ -3,11 +3,6 @@ package business.Index;
 import java.io.IOException;
 import java.io.Serializable;
 import java.util.List;
-import java.util.concurrent.ExecutionException;
-
-import org.geotools.api.geometry.MismatchedDimensionException;
-import org.geotools.api.referencing.FactoryException;
-import org.geotools.api.referencing.operation.TransformException;
 
 import business.Features.Grid;
 import business.OSMnx.Request.NetworkType;
@@ -45,10 +40,7 @@ public class Index implements Serializable {
 	
 	public Index(Grid grid, String places,
 			NetworkType networkType, boolean overlap)
-					throws MismatchedDimensionException,
-					TransformException, FactoryException,
-					IOException, InterruptedException,
-					ExecutionException {
+					throws Exception {
 		this.id = String.format("index_%d_%d",
 				(int) grid.getTileWidth(),
 				(int) grid.getTileHeight());
