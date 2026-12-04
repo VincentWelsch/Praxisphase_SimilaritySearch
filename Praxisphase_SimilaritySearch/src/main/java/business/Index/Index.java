@@ -30,7 +30,7 @@ public class Index implements Serializable {
 	}
 	
 	public void toFile() throws IOException {
-		IndexIO.indexToFile(this);
+		IndexIO.indexToFile(this, null);
 	}
 	
 	public static Index fromFile(String indexID) 

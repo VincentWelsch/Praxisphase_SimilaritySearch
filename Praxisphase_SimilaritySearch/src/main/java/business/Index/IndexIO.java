@@ -14,9 +14,13 @@ public class IndexIO {
 		return entryID + ".txt";
 	}
 	
-	public static String entryToFile(IndexEntry indexEntry)
+	public static String entryToFile(
+			IndexEntry indexEntry, String name)
 			throws IOException {
 		String fileName = getFileName(indexEntry.id);
+		if (name != null && name.length() != 0)
+			getFileName(name);
+		
 		FileOutputStream fos = new FileOutputStream(
 				E_FILE_PATH + fileName);
 		ObjectOutputStream oos = new ObjectOutputStream(fos);
@@ -29,6 +33,7 @@ public class IndexIO {
 	public static IndexEntry entryFromFile(String indexEntryID)
 			throws IOException, ClassNotFoundException {
 		String fileName = getFileName(indexEntryID);
+		
 		FileInputStream fis = new FileInputStream(
 				E_FILE_PATH + fileName);
 		ObjectInputStream ois = new ObjectInputStream(fis);
@@ -38,9 +43,13 @@ public class IndexIO {
 		return entry;
 	}
 	
-	public static String indexToFile(Index index)
+	public static String indexToFile(
+			Index index, String name)
 			throws IOException {
 		String fileName = getFileName(index.id);
+		if (name != null && name.length() != 0)
+			fileName = getFileName(name);
+		
 		FileOutputStream fos = new FileOutputStream(
 				I_FILE_PATH + fileName);
 		System.out.println(I_FILE_PATH + fileName); // DEBUG
@@ -54,6 +63,7 @@ public class IndexIO {
 	public static Index indexFromFile(String indexID)
 			throws IOException, ClassNotFoundException {
 		String fileName = getFileName(indexID);
+		
 		System.out.println(I_FILE_PATH + fileName); // DEBUG
 		FileInputStream fis = new FileInputStream(
 				I_FILE_PATH + fileName);

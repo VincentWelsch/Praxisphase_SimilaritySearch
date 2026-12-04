@@ -39,6 +39,8 @@ public class IndexEntryNode extends BorderPane {
 	
 	protected TableView<Pair<String, String>> statTable =
 			new TableView<>();
+	protected TableColumn<Pair<String, String>, String> entryType =
+			new TableColumn<>("");
 	protected TableColumn<Pair<String, String>, String> statName =
 			new TableColumn<>("Stat");
 	protected TableColumn<Pair<String, String>, String> statValue =
@@ -62,6 +64,7 @@ public class IndexEntryNode extends BorderPane {
 				<Pair<String, String>, String>("key"));
 		statValue.setCellValueFactory(new PropertyValueFactory
 				<Pair<String, String>, String>("value"));
+		statTable.setPrefHeight(300);
 		statTable.getColumns().addAll(statName, statValue);
 		statTable.setItems(getEntryStatList());
 		statTable.getSortOrder().add(statName);

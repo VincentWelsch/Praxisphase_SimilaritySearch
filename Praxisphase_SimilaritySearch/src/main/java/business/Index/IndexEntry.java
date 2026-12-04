@@ -49,9 +49,13 @@ public class IndexEntry implements Serializable {
 			BuildingsEntry buildingsEntry,
 			Map<Landuse.Type, LanduseEntry> landuseEntries) {}
 	
+	public record VarRecord(
+			int n, double avg,
+			double var, double varCo) {}
+	
 	public record ConsolidatedEntry(
 			Map<String, Stat<Object>> stats,
-			Map<String, Double> variances) {}
+			Map<String, VarRecord> variances) {}
 	
 	public String id;
 	public Map<String, Stat<Object>> stats;
@@ -111,7 +115,7 @@ public class IndexEntry implements Serializable {
 	}
 	
 	private static double varOf(double[] values) {
-		if (values == null || values.length == 0)
+		if (values == null || values.length < 2)
 			return Double.NaN;
 		
 		// s^2 = 1/(n-1) * ∑(x_i - mean)^2
@@ -120,13 +124,15 @@ public class IndexEntry implements Serializable {
 		double mean = sum / values.length;
 		
 		sum = 0.0;
-		for (double value: values)
-			sum += Math.pow(value - mean, 2);
-		return 1 / (values.length - 1) * sum; 
+		for (double value: values) {
+			double diff = value - mean;
+			sum += diff * diff;
+		}
+		return sum / (values.length - 1.0); 
 	}
 	
 	private static double varOf(int[] values) {
-		if (values == null || values.length == 0)
+		if (values == null || values.length < 2)
 			return Double.NaN;
 		double[] copy = new double[values.length];
 		for (int i = 0; i < values.length; i++)
@@ -135,7 +141,7 @@ public class IndexEntry implements Serializable {
 	}
 	
 	private static double avgOf(double[] values) {
-		if (values == null || values.length == 0)
+		if (values == null || values.length < 2)
 			return Double.NaN;
 		double sum = 0.0;
 		for (double value: values) sum += value;
@@ -340,9 +346,9 @@ public class IndexEntry implements Serializable {
 		// Consolidation
 		Stat<Object> stat = null;
 		Map<String, Stat<Object>> c_stats = new HashMap<>();
-		Map<String, Double> c_var = new HashMap<>();
+		Map<String, VarRecord> c_var = new HashMap<>();
 		int[] intValues; double doubleValues[];
-		int added; double avg;
+		int added; double avg; double var; double varCo;
 		boolean inMain;
 		
 		log("  Looping through keys...");
@@ -355,7 +361,7 @@ public class IndexEntry implements Serializable {
 			
 			switch(stat.getStatType()) {
 			case intType:
-				intValues = new int[inMain ? 1 : 0 + keyMap.get(currKey)];
+				intValues = new int[(inMain ? 1 : 0) + keyMap.get(currKey)];
 				if (inMain) { // Make stat of main entry first first if present
 					intValues[0] = (int) stats.get(currKey).getValue();
 					added++;
@@ -377,12 +383,12 @@ public class IndexEntry implements Serializable {
 				// Calculate
 				// Note: intType is converted to doubleType
 				avg = avgOf(intValues);
+				var = varOf(intValues);
 				c_stats.put(currKey, new Stat<Object>(currKey, avg,
 						stat.getEntryType().toC(), StatType.doubleType));
-				c_var.put(currKey, varOf(intValues));
 				break;
 			case doubleType:
-				doubleValues = new double[inMain ? 1 : 0 + keyMap.get(currKey)];
+				doubleValues = new double[(inMain ? 1 : 0) + keyMap.get(currKey)];
 				if (inMain) {
 					doubleValues[0] = (double) stats.get(currKey).getValue();
 					added++;
@@ -403,16 +409,23 @@ public class IndexEntry implements Serializable {
 				
 				// Calculate
 				avg = avgOf(doubleValues);
+				var = varOf(doubleValues);
 				c_stats.put(currKey, new Stat<Object>(currKey, avg,
 						stat.getEntryType().toC(), StatType.doubleType));
-				c_var.put(currKey, varOf(doubleValues));
 				break;
 			default:
 				log("    Skipping " + currKey + " (map)");
 				continue keyloop;
 			}
-			log("    Consolidated " + currKey + (!inMain ? "(not in main)" : ""));
-			log("      var          " + c_var.get(currKey));
+			
+			varCo = Math.sqrt(var) / avg;
+			VarRecord varRec = new VarRecord(added, avg, var, varCo);
+			c_var.put(currKey, varRec);
+			
+			log("    Consolidated " + varRec.n() + ": " + currKey
+					+ (!inMain ? " (not in main)" : ""));
+			log("      avg          " + varRec.avg());
+			log("      varCo        " + Math.round(varRec.varCo()*100.0) + "%");
 		}
 		
 		return new ConsolidatedEntry(c_stats, c_var);

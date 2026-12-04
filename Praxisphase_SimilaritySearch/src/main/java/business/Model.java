@@ -110,15 +110,16 @@ public class Model {
 				+ IndexIO.getFileName(indexID));
 		if (f.exists()) {
 			currIndex = Index.fromFile(indexID);
+			currGrid = currIndex.grid;
 		} else {
 			throw new IOException("Could not load index: File not found.");
 		}
 	}
 	
-	public String saveIndex() throws Exception {
+	public String saveIndex(String fileName) throws Exception {
 		if (currIndex == null) throw new Exception(
 				"Could not save current index: Is null.");
-		IndexIO.indexToFile(currIndex);
+		IndexIO.indexToFile(currIndex, fileName);
 		return currIndex.id;
 	}
 	
@@ -174,21 +175,21 @@ public class Model {
 		}
 	}
 	
-	public String saveCurrEntry() throws Exception {
+	public String saveCurrEntry(String fileName) throws Exception {
 		if (currEntry == null) throw new Exception(
 				"Could not save current entry: Is null.");
-		IndexIO.entryToFile(currEntry);
+		IndexIO.entryToFile(currEntry, fileName);
 		return currEntry.id;
 	}
 	
-	public List<String> saveMatchedEntries() throws Exception {
+	public List<String> saveMatchedEntries(String fileName) throws Exception {
 		if (matchedEntries == null || matchedEntries.isEmpty())
 			throw new Exception(
 					"Could not save matched entries: "
 					+ "None were found.");
 		List<String> ids = new ArrayList<String>();
 		for (IndexEntry entry: matchedEntries) {
-			IndexIO.entryToFile(entry);
+			IndexIO.entryToFile(entry, fileName);
 			ids.add(entry.id);
 		}
 		return ids;

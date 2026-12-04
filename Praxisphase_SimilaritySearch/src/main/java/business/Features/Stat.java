@@ -5,6 +5,8 @@ import business.Features.LanduseEntry.LStat;
 import business.Features.StreetEntry.SStat;
 
 public class Stat<T> extends Pair<String, T> {
+	private static final long serialVersionUID = 1L;
+	
 	protected EntryType entryType;
 	protected StatType statType;
 	

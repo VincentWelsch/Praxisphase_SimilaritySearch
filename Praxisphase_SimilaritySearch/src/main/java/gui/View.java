@@ -419,6 +419,7 @@ public class View {
 						MapComponent.clearSelectedTile();
 						MapComponent.clearHighlights();
 						model.loadIndex(result.get());
+						MapComponent.addGrid(model.getGrid());
 					} catch (Exception e) {
 						DialogUtils.getErrorAlert(
 								"Load index", e.getMessage()).show();;
@@ -428,13 +429,19 @@ public class View {
 		});
 		saveIndex.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				try {
-					model.saveIndex();
-					DialogUtils.getInfoAlert(
-							"Save index", "Success.").show();;
-				} catch (Exception e) {
-					DialogUtils.getErrorAlert(
-							"Save index", e.getMessage()).show();
+				TextInputDialog dialog = new TextInputDialog();
+				dialog.setTitle("Load index from ID");
+				Optional<String> result = dialog.showAndWait();
+				
+				if (result.isPresent()) {
+					try {
+						model.saveIndex(result.get());
+						DialogUtils.getInfoAlert(
+								"Save index", "Success.").show();;
+					} catch (Exception e) {
+						DialogUtils.getErrorAlert(
+								"Save index", e.getMessage()).show();
+					}
 				}
 			}
 		});
@@ -447,13 +454,19 @@ public class View {
 		});
 		saveCurrEntry.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				try {
-					model.saveCurrEntry();
-					DialogUtils.getInfoAlert(
-							"Save current entry", "Success.").show();
-				} catch (Exception e) {
-					DialogUtils.getErrorAlert(
-							"Save current entry", e.getMessage()).show();
+				TextInputDialog dialog = new TextInputDialog();
+				dialog.setTitle("Load index from ID");
+				Optional<String> result = dialog.showAndWait();
+				
+				if (result.isPresent()) {
+					try {
+						model.saveCurrEntry(result.get());
+						DialogUtils.getInfoAlert(
+								"Save current entry", "Success.").show();
+					} catch (Exception e) {
+						DialogUtils.getErrorAlert(
+								"Save current entry", e.getMessage()).show();
+					}
 				}
 			}
 		});

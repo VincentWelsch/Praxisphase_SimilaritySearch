@@ -77,6 +77,22 @@ public class IndexTest {
 		}
 	}
 	
+	private static void getFilteredKeysTest() {
+		try {
+			double tileWidth = 1000.0;
+			double tileHeight = 1000.0;
+			UserBoundingBox bbox = UserBoundingBox.fromMeters(
+					51.164767, 7.023858, 500.0);
+			
+			Grid grid = new Grid(tileWidth, tileHeight,
+					CRSUtils.defaultUtm.crs, bbox);
+			
+			String places = "[\"Solingen\"]";
+			
+			Index index = new Index(grid, places, NetworkType.drive, true);
+		} catch(Exception e) { e.printStackTrace(); }
+	}
+	
 	public static void main(String[] args) {
 		System.setProperty("org.geotools.referencing.forceXY", "true");
 		/*System.out.println("--- indexEntryConstructorTest() ---");
@@ -85,7 +101,9 @@ public class IndexTest {
 		indexEntryOverlayConstructorTest();*/
 		/*System.out.println("--- indexConstructorTest() ---");
 		indexConstructorTest();*/
-		System.out.println("--- indexIOTest() ---");
-		indexIOTest();
+		/*System.out.println("--- indexIOTest() ---");
+		indexIOTest();*/
+		System.out.println("--- getFilteredKeysTest() ---");
+		getFilteredKeysTest();
 	}
 }
