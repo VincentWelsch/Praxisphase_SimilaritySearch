@@ -33,7 +33,7 @@ public class BuildingsEntry extends FeatureEntry implements Serializable{
 		public StatType statType;
 		public String altKey;
 		
-		public BStat match(String key) {
+		public static BStat match(String key) {
 			for (BStat stat: BStat.values()) {
 				if (stat.toString().equals(key)
 						|| stat.altKey.equals(key))

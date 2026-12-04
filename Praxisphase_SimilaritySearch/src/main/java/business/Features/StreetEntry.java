@@ -61,7 +61,8 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 		
 		public static SStat match(String key) {
 			for (SStat stat: values()) {
-				if(stat.altKey.equals(key))
+				if(stat.toString().equals(key)
+						|| stat.altKey.equals(key))
 					return stat;
 			}
 			return SStat.undefined;

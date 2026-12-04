@@ -26,6 +26,7 @@ import business.Features.Grid;
 import business.Features.Stat;
 import business.Features.Tile;
 import business.Geo.UserBoundingBox;
+import business.Index.Index;
 import business.Index.IndexEntry;
 import business.OSMnx.Request.NetworkType;
 import business.Overpass.Request;
@@ -33,6 +34,7 @@ import control.Control;
 import gui.Map.MapComponent;
 import gui.Map.NavDirection;
 import gui.dialog.DialogUtils;
+import gui.dialog.StatDisplay;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
@@ -729,7 +731,7 @@ public class View {
 				matchesRows.getChildren().clear();
 				MapComponent.clearHighlights();
 				
-				List<IndexEntryNode> matches = new ArrayList<>();
+				List<IndexEntry> matches = new ArrayList<>();
 				addStatWeightNodes(model);
 				
 				model.findClosest(matchesCount.getValue(),
@@ -741,7 +743,7 @@ public class View {
 				// Display
 				for (int i = 0; i < maxMatches && i < matchedCount; i++) {
 					IndexEntry entry = model.getMatchedEntries().get(i);
-					matches.add(new IndexEntryNode(model, entry, i));
+					matches.add(entry);
 					
 					int[] xy = model.getCurrIndex().find(entry);
 					try {
@@ -751,7 +753,12 @@ public class View {
 					} catch (Exception e) {}
 				}
 				
-				matchesRows.getChildren().addAll(matches);
+				boolean useConsolidation = (model.getCurrEntry().consolidated != null);
+				StatDisplay.withEntries(
+						model, matches,
+						Index.getTypedKeys(model.getCurrIndex()
+								.getKeys(useConsolidation)), useConsolidation)
+				.show(new Pane());;
 			}
 		});
 		getEntries.setOnAction(new EventHandler<ActionEvent>() {

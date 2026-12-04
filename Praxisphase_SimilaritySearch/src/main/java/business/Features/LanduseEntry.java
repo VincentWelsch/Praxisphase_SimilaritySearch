@@ -3,6 +3,8 @@ package business.Features;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.geotools.api.geometry.MismatchedDimensionException;
 import org.geotools.api.referencing.FactoryException;
@@ -22,11 +24,13 @@ public class LanduseEntry extends FeatureEntry implements Serializable{
 		public StatType statType;
 		public String altKey;
 		
-		public LStat match(String key) {
+		public static LStat match(String key) {
 			for (LStat stat: LStat.values()) {
-				if (stat.toString().equals(key)
-						|| stat.altKey.equals(key))
-					return stat;
+				String temp = "_%s$";
+				Pattern regex = Pattern.compile(String
+						.format(temp, stat.toString()));
+				Matcher matcher = regex.matcher(key);
+				if (matcher.find()) return stat;
 			}
 			return LStat.undefined;
 		}
