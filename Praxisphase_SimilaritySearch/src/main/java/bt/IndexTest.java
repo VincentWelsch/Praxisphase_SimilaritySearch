@@ -12,6 +12,7 @@ import business.Features.Tile;
 import business.Geo.UserBoundingBox;
 import business.Index.Index;
 import business.Index.IndexEntry;
+import business.Index.IndexEntry.FeatureRecord;
 import business.Index.IndexIO;
 import business.OSMnx.Request;
 import business.OSMnx.Request.NetworkType;
@@ -33,9 +34,17 @@ public class IndexTest {
 		try {
 			Position2D geoPos = CRSUtils.toGeoPos(51.1541956, 6.9927131);
 			Tile tile = Tile.fromGeoCenterPoint("test", geoPos, 200.0);
+			Tile[] subTiles = tile.getOverlap();
+			
 			List<String> places = new ArrayList<String>();
 			places.add("Solingen");
-			IndexEntry ie = new IndexEntry(tile, tile.getOverlap(),
+			
+			FeatureRecord[] subRecs = new FeatureRecord[4];
+			for (int i = 0; i < subRecs.length; i++)
+				subRecs[i] = IndexEntry.getFeatures(
+						subTiles[i], places.get(0), NetworkType.all);
+			
+			IndexEntry ie = new IndexEntry(tile,
 					Request.formatPlaces(places), NetworkType.all);
 			// System.out.println(ie.streetEntry.getAll());
 		} catch (Exception e) {

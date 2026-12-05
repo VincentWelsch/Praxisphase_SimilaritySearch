@@ -91,7 +91,7 @@ public class IndexEntry implements Serializable {
 	}
 	
 	@SuppressWarnings("unchecked")
-	private static FeatureRecord getFeatures(Tile tile,
+	public static FeatureRecord getFeatures(Tile tile,
 			String places, NetworkType networkType)
 					throws MismatchedDimensionException,
 					TransformException, FactoryException,
@@ -489,16 +489,12 @@ public class IndexEntry implements Serializable {
 	 * for stat to be consolidated
 	 * @throws Exception
 	 */
-	public IndexEntry(Tile tile, Tile[] subTiles,
+	public IndexEntry(Tile tile, FeatureRecord[] subRecs,
 			String places, NetworkType networkType,
 			int minOverruleCount, int minSubKeyCount)
 					throws Exception {
 		FeatureRecord mainRec = getFeatures(tile,
 				places, networkType);
-		FeatureRecord[] subRecs = new FeatureRecord[subTiles.length];
-		
-		for (int i = 0; i < subRecs.length; i++)
-			subRecs[i] = getFeatures(subTiles[i], places, networkType);
 		
 		Map<String, Stat<Object>> stats = getStats(mainRec);
 		List<Map<String, Stat<Object>>> subStats = new ArrayList<>();
@@ -522,9 +518,9 @@ public class IndexEntry implements Serializable {
 	 * @param networkType
 	 * @throws Exception
 	 */
-	public IndexEntry(Tile tile, Tile[] subTiles,
+	public IndexEntry(Tile tile, FeatureRecord[] subRecs,
 			String places, NetworkType networkType) throws Exception {
-		this(tile, subTiles, places, networkType,
+		this(tile, subRecs, places, networkType,
 				DEFAULT_MIN_OVERRULE_COUNT, DEFAULT_MIN_SUB_COUNT);
 	}
 	

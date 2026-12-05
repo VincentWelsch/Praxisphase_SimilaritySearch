@@ -15,7 +15,7 @@ public class Grid implements Serializable {
 	private static final long serialVersionUID = 1L;
 	// Grid class
 	public Tile[][] tiles;
-	public Tile[][][] subTiles;
+	public Tile[][] subTiles;
 	private double tileWidth;
 	private double tileHeight;
 	private Position2D boundsStart;
@@ -95,7 +95,7 @@ public class Grid implements Serializable {
 		System.out.println("gridEnd: " + gridEnd.toString());
 		
 		tiles = new Tile[xCount][yCount];
-		subTiles = new Tile[xCount][yCount][4];
+		subTiles = new Tile[xCount+1][yCount+1];
 		
 		for (int i = 0; i < xCount; i++) {
 			double x0 = gridStart.x + i * tileWidth;
@@ -105,7 +105,17 @@ public class Grid implements Serializable {
 				double y1 = y0 + tileHeight;
 				String id = "tile_" + (int) (x0)+ "_" + (int) (y0);
 				tiles[i][j] = new Tile(crs, id, x0, x1, y0, y1);
-				subTiles[i][j] = tiles[i][j].getOverlap();
+				
+				Tile[] overlap = tiles[i][j].getOverlap();
+				// Keep bottom left sub (always) (Q3)
+				subTiles[i][j] = overlap[2];
+				// Keep top left sub if at very top (Q2)
+				if (j == yCount-1) subTiles[i][j+1] = overlap[1];
+				// Keep bottom right sub if at very right (Q4)
+				if (i == xCount-1) subTiles[i+1][j] = overlap[3];
+				// Keep top right sub if at very top-right (Q1)
+				if (i == xCount-1 && j == yCount-1)
+					subTiles[i+1][j+1] = overlap[0];
 			}
 		}
 	}

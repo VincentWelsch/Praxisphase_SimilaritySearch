@@ -12,6 +12,7 @@ import business.Features.LanduseEntry.LStat;
 import business.Features.Pair;
 import business.Features.StatType;
 import business.Features.StreetEntry.SStat;
+import business.Index.IndexEntry.FeatureRecord;
 import business.OSMnx.Request.NetworkType;
 
 public class Index implements Serializable {
@@ -21,6 +22,7 @@ public class Index implements Serializable {
 	public String id;
 	public Grid grid;
 	public IndexEntry[][] entries;
+	public FeatureRecord[][] subRecs;
 	
 	public static double closeness() {
 		// TODO
@@ -90,13 +92,28 @@ public class Index implements Serializable {
 		int xCount = grid.tiles.length;
 		int yCount = grid.tiles[0].length;
 		this.entries = new IndexEntry[xCount][yCount];
+		this.subRecs = new FeatureRecord[xCount+1][yCount+1];
 		
+		// Fill subRecs
+		if (overlap)
+			for (int i = 0; i < xCount+1; i++)
+				for (int j = 0; j < yCount+1; j++)
+					this.subRecs[i][j] = IndexEntry.getFeatures(
+							grid.subTiles[i][j], places, networkType);
+		
+		// Fill entries
 		for (int i = 0; i < xCount; i++) {
 			for (int j = 0; j < yCount; j++) {
 				if (overlap) {
+					FeatureRecord[] subRecs = new FeatureRecord[] {
+							this.subRecs[i+1][j+1], // Q1
+							this.subRecs[i][j+1], // Q2
+							this.subRecs[i][j], // Q3
+							this.subRecs[i+1][j]}; // Q4
+					
 					this.entries[i][j] = new IndexEntry(
 							grid.tiles[i][j],
-							grid.tiles[i][j].getOverlap(),
+							subRecs,
 							places, networkType);
 				} else {
 					this.entries[i][j] = new IndexEntry(

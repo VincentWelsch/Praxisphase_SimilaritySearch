@@ -18,6 +18,7 @@ class StreetRequest(BaseModel):
     min_lat: float
     max_lon: float
     max_lat: float
+    area: float
     places: List[str] | dict = None
     network_type: Optional[str] = None
     consolidate: Optional[int] = 1
@@ -70,7 +71,10 @@ async def getStreetStats(req: StreetRequest = Body(...)) -> dict:
     G = get_street_graph(req)
     if req.consolidate == 1:
         ox.simplification.consolidate_intersections(G)
-    stats = ox.stats.basic_stats(G)
+    if req.area > 0.0:
+        stats = ox.stats.basic_stats(G, area=req.area)
+    else:
+        stats = ox.stats.basic_stats(G)
     # Note: Logs warned that undirected graphs should be used for bearing.
     # Using a directed graph can count two-way streets double and distort stats.
     G_undi = ox.convert.to_undirected(G)

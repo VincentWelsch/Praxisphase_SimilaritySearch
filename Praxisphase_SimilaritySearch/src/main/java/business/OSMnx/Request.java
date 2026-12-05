@@ -14,6 +14,8 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
+import org.geotools.api.referencing.operation.TransformException;
+
 import business.Features.StreetEntry;
 import business.Geo.UserBoundingBox;
 import business.Geo.CoordUtils;
@@ -27,6 +29,7 @@ public class Request {
 			+ "    \"min_lat\": %s,\n"
 			+ "    \"max_lon\": %s,\n"
 			+ "    \"max_lat\": %s,\n"
+			+ "    \"area\": %s,"
 			+ "    \"places\": %s,\n"
 			+ "    \"network_type\": \"%s\"\n"
 			+ "}";
@@ -42,11 +45,20 @@ public class Request {
 	
 	public static CompletableFuture<HttpResponse<String>> sendRequest(
 			UserBoundingBox bbox, String places, NetworkType type, int timeout) {
+		double area = 0.0;
+		try {
+			area = bbox.getHeightInMeters() * bbox.getWidthInMeters();
+		} catch (TransformException e) {
+			e.printStackTrace();
+		}
+		
 		String data = String.format(DATA_TEMPLATE,
 				CoordUtils.format(bbox.getW(), 6),
 				CoordUtils.format(bbox.getS(), 6),
 				CoordUtils.format(bbox.getE(), 6),
 				CoordUtils.format(bbox.getN(), 6),
+				CoordUtils.format(area, 2),
+				// Note: Streets will go beyond the bounding box
 				places, type.toString());
 		
 		// Credit: https://www.baeldung.com/java-httpclient-post
