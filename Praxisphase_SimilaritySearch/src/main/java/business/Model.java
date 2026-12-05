@@ -338,6 +338,17 @@ public class Model {
 		}
 	}
 	
+	public Map<String, Integer> loadWeights(String name)
+			throws IOException {
+		return IndexIO.weightsFromFile(name);
+	}
+	
+	public void saveWeights(String name,
+			Map<String, Integer> weights)
+			throws IOException {
+		IndexIO.weightsToFile(name, weights);
+	}
+	
 	public void clearCurrEntry() {
 		currEntry = null;
 		matchedEntries = null;

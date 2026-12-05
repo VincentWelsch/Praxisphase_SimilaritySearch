@@ -3,6 +3,7 @@ package gui;
 import java.awt.Window;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -99,6 +100,8 @@ public class View {
 	private MenuItem loadIndex = new MenuItem("Load index");
 	private MenuItem saveIndex = new MenuItem("Save index");
 	private MenuItem saveCurrEntry = new MenuItem("Save current entry");
+	private MenuItem loadWeights = new MenuItem("Load weights");
+	private MenuItem saveWeights = new MenuItem("Save weights");
 	private Menu gridMenu = new Menu("Grid");
 	private MenuItem hasGrid = new MenuItem("Has grid?");
 	private MenuItem toggleGrid = new MenuItem("Toggle grid");
@@ -164,7 +167,7 @@ public class View {
 	private BorderPane weightsGrid = new BorderPane();
 	private HBox weightsHeader = new HBox();
 	private Label weightsTotal = new Label("Total weight: ?");
-	private Button getWeights = new Button("Get weights");
+	private Button getWeights = new Button("Get default");
 	private VBox weightsRows = new VBox();
 	
 	private TitledPane matchesGroup = new TitledPane();
@@ -185,7 +188,8 @@ public class View {
 		// Menu bar
 		menuBar.setPrefWidth(pane.getWidth());
 		fileMenu.getItems().addAll(hasIndex, newIndex, newOverlapIndex,
-				clearIndex, loadIndex, saveIndex, saveCurrEntry);
+				clearIndex, loadIndex, saveIndex, saveCurrEntry,
+				loadWeights, saveWeights);
 		gridMenu.getItems().addAll(hasGrid, toggleGrid,
 				toggleHighlights);
 		menuBar.getMenus().addAll(fileMenu, gridMenu);
@@ -472,6 +476,46 @@ public class View {
 				}
 			}
 		});
+		loadWeights.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				TextInputDialog dialog = new TextInputDialog();
+				dialog.setTitle("Load weights");
+				Optional<String> result = dialog.showAndWait();
+				
+				if (result.isPresent()) {
+					try {
+						Map<String, Integer> weights = model
+								.loadWeights(result.get());
+						addStatWeightNodes(model, weights);
+						DialogUtils.getInfoAlert(
+								"Load weights", "Success.").show();;
+					} catch (Exception e) {
+						e.printStackTrace();
+						DialogUtils.getErrorAlert(
+								"Load weights", e.getMessage()).show();
+					}
+				}
+			}
+		});
+		saveWeights.setOnAction(new EventHandler<ActionEvent>() {
+			public void handle(ActionEvent t) {
+				TextInputDialog dialog = new TextInputDialog();
+				dialog.setTitle("Save weights");
+				Optional<String> result = dialog.showAndWait();
+				
+				if (result.isPresent()) {
+					try {
+						model.saveWeights(result.get(), getWeights());
+						DialogUtils.getInfoAlert(
+								"Save weights", "Success.").show();;
+					} catch (Exception e) {
+						e.printStackTrace();
+						DialogUtils.getErrorAlert(
+								"Save weights", e.getMessage()).show();
+					}
+				}
+			}
+		});
 		
 		// Grid menu items
 		hasGrid.setOnAction(new EventHandler<ActionEvent>() {
@@ -722,7 +766,11 @@ public class View {
 							"Could not get weights: "
 							+ "No selected entry.").show();
 				} else {
-					addStatWeightNodes(model);
+					Map<String, Integer> weights = null;
+					try {
+						weights = model.loadWeights("default");
+					} catch(Exception e) { weights = null; }
+					addStatWeightNodes(model, weights);
 				}
 			}
 		});
@@ -739,7 +787,13 @@ public class View {
 				MapComponent.clearHighlights();
 				
 				List<IndexEntry> matches = new ArrayList<>();
-				addStatWeightNodes(model);
+				getWeights.fire();
+				
+				try {
+					Thread.sleep(250L);
+				} catch (InterruptedException e) {
+					e.printStackTrace();
+				}
 				
 				model.findClosest(matchesCount.getValue(),
 						Model.SearchStrategy.DEFAULT, getWeights());
@@ -882,7 +936,12 @@ public class View {
 		weightsTotal.setText("Total weight: " + totalWeight);
 	}
 	
-	private void addStatWeightNodes(Model model) {
+	/**
+	 * @param model
+	 * @param weights (optional, use null for default weights)
+	 */
+	private void addStatWeightNodes(Model model,
+			Map<String, Integer> weights) {
 		if (!model.hasIndex() || !model.hasSelectedEntry()) return;
 		weightsRows.getChildren().clear();
 		
@@ -898,12 +957,19 @@ public class View {
 		List<StatWeightNode> nodes = new ArrayList<>();
 		
 		for (String key: stats.keySet()) {
-			nodes.add(new StatWeightNode(key, DEFAULT_STAT_WEIGHT));
-			weightsSum += DEFAULT_STAT_WEIGHT;
+			if (weights == null || !weights.containsKey(key)) {
+				nodes.add(new StatWeightNode(key, DEFAULT_STAT_WEIGHT));
+				weightsSum += DEFAULT_STAT_WEIGHT;
+			} else {
+				int w = weights.get(key);
+				nodes.add(new StatWeightNode(key, w));
+				weightsSum += w;
+			}
 		}
 
 		updateTotalWeight(weightsSum);
 		
+		Collections.sort(nodes, (a, b) -> a.getStat().compareTo(b.getStat()));
 		weightsRows.getChildren().addAll(nodes);
 	}
 	
