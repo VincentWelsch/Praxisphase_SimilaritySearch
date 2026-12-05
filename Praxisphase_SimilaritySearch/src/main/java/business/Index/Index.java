@@ -48,22 +48,21 @@ public class Index implements Serializable {
 		return keys;
 	}
 	
-	public static Set<Pair<String, StatType>> getTypedKeys(Set<String> keys) {
+	public static Set<Pair<String, StatType>> getTypedKeys(
+			Set<String> keys, boolean useConsolidated) {
 		Set<Pair<String, StatType>> typedKeys = new HashSet<>();
-		System.out.println(keys.size()); // DEBUG
+		
 		for (String key: keys) {
 			StatType statType = SStat.match(key).statType;
 			if (statType == StatType.undefined)
 				statType = BStat.match(key).statType;
 			if (statType == StatType.undefined)
 				statType = LStat.match(key).statType;
-			if (statType != StatType.undefined) {
+			if (useConsolidated && statType == StatType.intType)
+				statType = StatType.doubleType;
+			if (statType != StatType.undefined)
 				typedKeys.add(new Pair<String, StatType>(key, statType));
-			} else {
-				System.out.println(key); // DEBUG
-			}
 		}
-		System.out.println(typedKeys.size()); // DEBUG
 		
 		return typedKeys;
 	}

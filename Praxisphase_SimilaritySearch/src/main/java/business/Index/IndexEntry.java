@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.Serializable;
 import java.math.MathContext;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -40,22 +41,42 @@ import business.Overpass.Request.ResponseUsage;
 
 public class IndexEntry implements Serializable {
 	private static final long serialVersionUID = 1L;
-	private static final int DEFAULT_MIN_OVERRULE_COUNT = 2;
-	private static final int DEFAULT_MIN_SUB_COUNT = 1;
+	private static final int DEFAULT_MIN_OVERRULE_COUNT = 3;
+	private static final int DEFAULT_MIN_SUB_COUNT = 2;
 
 	/** Used to bundle different entry types together. */
 	public record FeatureRecord(
 			StreetEntry streetEntry,
 			BuildingsEntry buildingsEntry,
-			Map<Landuse.Type, LanduseEntry> landuseEntries) {}
+			Map<Landuse.Type, LanduseEntry> landuseEntries)
+			implements Serializable {}
 	
 	public record VarRecord(
 			int n, double avg,
-			double var, double varCo) {}
+			double var, double varCo) implements Serializable {}
 	
 	public record ConsolidatedEntry(
 			Map<String, Stat<Object>> stats,
-			Map<String, VarRecord> variances) {}
+			Map<String, VarRecord> variances) implements Serializable {
+		public String formatVarRecord() {
+			String lines = "";
+			List<String> keys = new ArrayList<>();
+			
+			keys.addAll(variances.keySet());
+			Collections.sort(keys, (a, b) -> a.compareTo(b));
+			
+			for (String key: keys) {
+				VarRecord varRec = variances.get(key);
+				lines += String.format("%s"
+						+ "\n\tn:     %d"
+						+ "\n\tavg:   %f"
+						+ "\n\tvarCo: %f\n",
+						key, varRec.n(), varRec.avg(),
+						varRec.varCo());
+			}
+			return lines;
+		}
+	}
 	
 	public String id;
 	public Map<String, Stat<Object>> stats;

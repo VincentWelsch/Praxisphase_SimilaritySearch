@@ -34,7 +34,6 @@ import control.Control;
 import gui.Map.MapComponent;
 import gui.Map.NavDirection;
 import gui.dialog.DialogUtils;
-import gui.dialog.StatDisplay;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
@@ -363,7 +362,7 @@ public class View {
 		 });
 	}
 	
-	private void initListener(Model model) {
+	private void initListeners(Model model) {
 		// File menu items
 		hasIndex.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
@@ -441,6 +440,7 @@ public class View {
 						DialogUtils.getInfoAlert(
 								"Save index", "Success.").show();;
 					} catch (Exception e) {
+						e.printStackTrace();
 						DialogUtils.getErrorAlert(
 								"Save index", e.getMessage()).show();
 					}
@@ -728,6 +728,13 @@ public class View {
 		});
 		getMatches.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
+				if (!model.hasIndex()) DialogUtils.getErrorAlert(
+						"Get matches", "Could not get matches: "
+						+ "Missing index.").show();
+				if (!model.hasSelectedEntry()) DialogUtils.getErrorAlert(
+						"Get matches", "Could not get matches: "
+						+ "No selected entry.").show();
+				
 				matchesRows.getChildren().clear();
 				MapComponent.clearHighlights();
 				
@@ -753,30 +760,39 @@ public class View {
 					} catch (Exception e) {}
 				}
 				
-				boolean useConsolidation = (model.getCurrEntry().consolidated != null);
+				boolean useConsolidated = (model.getCurrEntry().consolidated != null);
 				StatDisplay.withEntries(
 						model, matches,
-						Index.getTypedKeys(model.getCurrIndex()
-								.getKeys(useConsolidation)), useConsolidation)
+						Index.getTypedKeys(model
+								.getCurrIndex().getKeys(useConsolidated),
+								useConsolidated), useConsolidated)
 				.show(new Pane());;
 			}
 		});
 		getEntries.setOnAction(new EventHandler<ActionEvent>() {
 			public void handle(ActionEvent t) {
-				entriesRows.getChildren().clear();
+				if (!model.hasIndex()) DialogUtils.getErrorAlert(
+						"Get matches", "Could not get matches: "
+						+ "Missing index.").show();
+				
 				IndexEntry[][] entries = model.getCurrIndex().entries;
 				int indexCols = entries.length;
 				int indexRows = entries[0].length;
 				
-				List<IndexEntryNode> entryNodes = new ArrayList<>();
-				
-				// List by row
+				List<IndexEntry> ie = new ArrayList<>();
 				for (int y = 0; y < indexRows; y++)
 					for (int x = 0; x < indexCols; x++)
-						entryNodes.add(new IndexEntryNode(model,
-								entries[x][y], -1));
+						ie.add(entries[x][y]);
 				
-				entriesRows.getChildren().addAll(entryNodes);
+				if (!ie.isEmpty() == ie.size() > 0) {
+					boolean useConsolidated = (ie.get(0).consolidated != null);
+					StatDisplay.withEntries(
+							model, ie,
+							Index.getTypedKeys(model
+									.getCurrIndex().getKeys(useConsolidated),
+									useConsolidated), useConsolidated)
+					.show(new Pane());;
+				}
 			}
 		});
 	}
@@ -907,6 +923,6 @@ public class View {
     	primaryStage.show();
     	this.stage = primaryStage;
     	initComponents();
-		initListener(model);
+		initListeners(model);
 	}
 }
