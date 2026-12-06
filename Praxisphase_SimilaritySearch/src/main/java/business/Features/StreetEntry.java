@@ -220,7 +220,7 @@ public class StreetEntry extends FeatureEntry implements Serializable {
 		return streetsPerNodeCounts;
 	}
 	public Map<Integer, Double> getStreetsPerNodeProportions() {
-		return new HashMap<Integer, Double>(streetsPerNodeProportions);
+		return streetsPerNodeProportions;
 	}
 	public double getOrientationEntropy() {
 		return orientationEntropy;

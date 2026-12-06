@@ -30,14 +30,12 @@ def get_street_graph(req: StreetRequest):
     if req.places == None or len(req.places) == 0:
         raise ValueError("Could not get street graph: No places specified.")
 
-    print(req.places) # DEBUG
-    
     # Getting the graph either by place or by bbox might include unwanted data.
     # Getting by polygon (intersection of both) instead.
     places_gdf = ox.geocoder.geocode_to_gdf(req.places)
 
     if places_gdf.empty:
-        return HTTPException(status_code=404, detail="Places not found")
+        raise HTTPException(status_code=404, detail="Places not found")
 
     places_poly = places_gdf.geometry.union_all()
 
@@ -45,8 +43,7 @@ def get_street_graph(req: StreetRequest):
     inter_poly = places_poly.intersection(bbox_poly)
 
     if inter_poly.is_empty:
-        # raise ValueError("Could not get street graph: Bounding box and places do not match.")
-        print("Could not get street graph: Bounding box and places do not match.")
+        # raise HTTPException(status_code=404, detail="Bounding box and places do not match")
         return None
 
     try:
@@ -67,14 +64,25 @@ def get_street_graph(req: StreetRequest):
 @app.post("/stats")
 async def getStreetStats(req: StreetRequest = Body(...)) -> dict:
     if req == None:
-        return None
+        raise HTTPException(status_code=422, detail="Missing request data")
     G = get_street_graph(req)
+    if not G:
+        return dict()
+
+    G_proj = ox.project_graph(G)
+
     if req.consolidate == 1:
-        ox.simplification.consolidate_intersections(G)
-    if req.area > 0.0:
-        stats = ox.stats.basic_stats(G, area=req.area)
-    else:
-        stats = ox.stats.basic_stats(G)
+        print("Before:", G_proj.number_of_nodes())
+        G_proj = ox.simplification.consolidate_intersections(G_proj, dead_ends=True)
+        print("After: ", G_proj.number_of_nodes())
+        # Note: Needs a projected graph since tolerance is in meters
+        # Default tolerance of 10 previously consolidated all nodes to one...
+
+    if G_proj.number_of_edges() < 1:
+        return dict()
+
+    stats = ox.stats.basic_stats(G_proj, area=req.area if req.area else None)
+
     # Note: Logs warned that undirected graphs should be used for bearing.
     # Using a directed graph can count two-way streets double and distort stats.
     G_undi = ox.convert.to_undirected(G)

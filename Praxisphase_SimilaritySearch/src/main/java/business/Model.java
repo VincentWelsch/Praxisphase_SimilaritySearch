@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -271,17 +272,32 @@ public class Model {
 		}
 		
 		List<Pair<IndexEntry, Double>> distances = new ArrayList<>();
-		double dist;
-		double[] minMax; double weightP; int weightsTotal = 0;
+		Map<String, Double[]> minMax = new HashMap<>();
+		int currEntryKeyCount = currEntryStats.keySet().size();
+		int missingKeysCount;
+		double dist; double weightP; double diff;
+		int weightsTotal = 0;
 		
 		for (Integer weight: weights.values()) weightsTotal += weight;
 		
 		switch (strategy) {
 		case DEFAULT: // Per row
+			weightloop:
+			for (String key: weights.keySet()) {
+				double[] mm = findMinMax(key);
+				if (mm == null || !Double.isFinite(mm[0]))
+					continue weightloop;
+				minMax.put(key, new Double[] {mm[0], mm[1]});
+			}
+			
+			entryloop:
 			for (int y = 0; y < indexRows; y++) {
 				for (int x = 0; x < indexCols; x++) {
-					if (x == currEntryXY[0] && y == currEntryXY[1]) continue;
+					if (x == currEntryXY[0] && y == currEntryXY[1])
+						distances.add(new Pair<IndexEntry, Double>(
+								currEntry, 0.0));
 					
+					missingKeysCount = 0;
 					dist = 0.0;
 					IndexEntry entry = currIndex.entries[x][y];
 					if (entry.consolidated != null) {
@@ -290,48 +306,61 @@ public class Model {
 						stats = entry.stats;
 					}
 					
-					statloop:
+					weightloop:
 					for (String key: weights.keySet()) {
-						minMax = findMinMax(key);
-						if (minMax == null || !Double.isFinite(minMax[0]))
-							continue statloop;
 						weightP = (double) weights.get(key) / (double) weightsTotal;
+						diff = 0.0;
 						
+						// Gower's distance for keys not in entry
 						if (!stats.containsKey(key)) {
-							/* Note:
-							 * Harsh if selected entry is also close to missing
-							 * (i.e. barely any landuse). Currently not punished:
-							 * Keys present in other entry but not selected one.
-							 * */
-							System.out.println("Missing stat: " + key);
-							dist += MISSING_STAT_PENALTY;
-							continue statloop;
+							if (currEntryStats.containsKey(key))
+								missingKeysCount++;
+							continue weightloop;
 						}
 						
 						Stat<Object> stat = stats.get(key);
 						switch(stat.getStatType()) {
 						case intType:
-							dist += weightP * Math.pow((double)(int) stat.getValue()
-									- (double)(int) currEntryStats.get(key).getValue(),
-									2);
+							if ((int) stat.getValue() == -1) {
+								if (currEntryStats.containsKey(key))
+									missingKeysCount++;
+								continue weightloop;
+							}
+							
+							diff = currEntryStats.containsKey(key) ?
+									(double)(int) stat.getValue()
+									- (double)(int) currEntryStats.get(key).getValue() :
+										(double)(int) stat.getValue();
+							// Note: Zero padding for currEntry. Mostly affects landuse.
+							dist += weightP * (diff * diff);
 							break;
 						case doubleType:
-							dist += weightP * Math.pow((double) stat.getValue()
-									- (double) currEntryStats.get(key).getValue(),
-									2);
+							if (!Double.isFinite((double) stat.getValue())) {
+								if (currEntryStats.containsKey(key))
+									missingKeysCount++;
+								continue weightloop;
+							}
+							
+							diff = currEntryStats.containsKey(key) ?
+									(double) stat.getValue()
+									- (double) currEntryStats.get(key).getValue() :
+										(double) stat.getValue();
+							// Note: Zero padding for currEntry. Mostly affects landuse.
+							dist += weightP * (diff * diff);
 							break;
 						default:
 							break;
 						}
 					}
+					
+					dist *= currEntryKeyCount / (currEntryKeyCount - missingKeysCount); // Gower's
 					distances.add(new Pair<IndexEntry, Double>(entry,
 							Math.sqrt(dist)));
 					System.out.println(entry.id + " " + dist); // DEBUG
 				}
 			}
 			Collections.sort(distances, (a, b)
-					-> a.getValue() < b.getValue() ? -1 :
-						a.getValue() == b.getValue() ? 0 : 1);
+					-> Double.compare(a.getValue(), b.getValue()));
 			for (Pair<IndexEntry, Double> pair: distances)
 				matchedEntries.add(pair.getKey());
 			break;

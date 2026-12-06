@@ -766,10 +766,12 @@ public class View {
 							"Could not get weights: "
 							+ "No selected entry.").show();
 				} else {
-					Map<String, Integer> weights = null;
-					try {
-						weights = model.loadWeights("default");
-					} catch(Exception e) { weights = null; }
+					Map<String, Integer> weights = new HashMap<>();
+					Index index = model.getCurrIndex();
+					boolean useConsolidated = (model
+							.getCurrEntry().consolidated != null);
+					for (String key: index.getKeys(useConsolidated))
+						weights.put(key, 1);
 					addStatWeightNodes(model, weights);
 				}
 			}
@@ -787,7 +789,7 @@ public class View {
 				MapComponent.clearHighlights();
 				
 				List<IndexEntry> matches = new ArrayList<>();
-				getWeights.fire();
+				if (weightsRows.getChildren().isEmpty()) getWeights.fire();
 				
 				try {
 					Thread.sleep(250L);
@@ -956,14 +958,18 @@ public class View {
 		
 		List<StatWeightNode> nodes = new ArrayList<>();
 		
+		// Add from weights map
+		for (String key: weights.keySet()) {
+			int w = weights.get(key);
+			nodes.add(new StatWeightNode(key, w));
+			weightsSum += w;
+		}
+		
+		// Add any if missing from main
 		for (String key: stats.keySet()) {
-			if (weights == null || !weights.containsKey(key)) {
+			if (!weights.containsKey(key)) {
 				nodes.add(new StatWeightNode(key, DEFAULT_STAT_WEIGHT));
 				weightsSum += DEFAULT_STAT_WEIGHT;
-			} else {
-				int w = weights.get(key);
-				nodes.add(new StatWeightNode(key, w));
-				weightsSum += w;
 			}
 		}
 

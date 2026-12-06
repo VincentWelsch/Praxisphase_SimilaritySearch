@@ -31,9 +31,15 @@ public class Building {
 		
 		for (Way way: ways) {
 			if (way.type() != Way.Type.building) continue;
-			Polygon buildPoly = way.nodesToUtmPolygon();
-			if (!containsMajority(tilePoly, buildPoly)) continue;
-			buildEntry.addBuild(buildPoly);
+			Polygon buildPoly = null;
+			try {
+				buildPoly = way.nodesToUtmPolygon();
+				if (!containsMajority(tilePoly, buildPoly)) continue;
+				buildEntry.addBuild(buildPoly);
+			} catch(Exception e) {
+				System.out.println("Could not add building: "
+						+ "No valid polygon.");
+			}
 		}
 		
 		buildEntry.calcAll();

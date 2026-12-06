@@ -1,5 +1,8 @@
 package bt;
 
+import org.geotools.api.geometry.MismatchedDimensionException;
+import org.geotools.api.referencing.FactoryException;
+import org.geotools.api.referencing.operation.TransformException;
 import org.geotools.geometry.Position2D;
 
 import business.CRS.CRSUtils;
@@ -118,6 +121,16 @@ public class PrecisionTest {
 		
 		/*System.out.println("--- boundingBoxFromMetersTest() ---");
 		boundingBoxFromMetersTest();*/
+		
+		try {
+			System.out.println(CRSUtils.utmToGeo(new Position2D(CRSUtils.defaultUtm.crs,
+					359934.2603115749, 5672643.812101218)));
+			System.out.println(CRSUtils.utmToGeo(new Position2D(CRSUtils.defaultUtm.crs,
+					359935.25790618197, 5672634.749325496)));
+		} catch (Exception e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
 	}
 
 }

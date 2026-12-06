@@ -181,40 +181,42 @@ public class IndexEntry implements Serializable {
 		Map<String, Stat<Object>> stats = new HashMap<>();
 		Stat<Object> stat = null;
 		
-		for (SStat sStat: SStat.values()) {
-			stat = null;
-			switch(sStat.statType) {
-			case intType:
-				if ((int) features.streetEntry().get(sStat) != -1)
-					stat = new Stat<Object>(sStat,
-							(int) features.streetEntry().get(sStat));
-				break;
-			case doubleType:
-				if ((double) features
-						.streetEntry().get(sStat) != Double.NaN)
-					stat = new Stat<Object>(sStat,
-							(double) features.streetEntry().get(sStat));
+		if (features.streetEntry() != null) {
+			for (SStat sStat: SStat.values()) {
+				stat = null;
+				switch(sStat.statType) {
+				case intType:
+					if ((int) features.streetEntry().get(sStat) != -1)
+						stat = new Stat<Object>(sStat,
+								(int) features.streetEntry().get(sStat));
+					break;
+				case doubleType:
+					if ((double) features
+							.streetEntry().get(sStat) != Double.NaN)
+						stat = new Stat<Object>(sStat,
+								(double) features.streetEntry().get(sStat));
+						stats.put(stat.getKey(), stat);
+					break;
+				case intMap:
+					Object temp1 = features.streetEntry().get(sStat);
+					if (temp1 != null && temp1 instanceof Map<?, ?>)
+						stat = new Stat<Object>(sStat,
+								(Map<Integer, Integer>) features
+								.streetEntry().get(sStat));
+					break;
+				case doubleMap:
+					Object temp2 = features.streetEntry().get(sStat); 
+					if (temp2 != null && temp2 instanceof Map<?, ?>)
+						stat = new Stat<Object>(sStat,
+								(Map<Integer, Double>) features
+								.streetEntry().get(sStat));
+					break;
+				default:
+					break;
+				}
+				if (stat != null)
 					stats.put(stat.getKey(), stat);
-				break;
-			case intMap:
-				Object temp1 = features.streetEntry().get(sStat);
-				if (temp1 != null && temp1 instanceof Map<?, ?>)
-					stat = new Stat<Object>(sStat,
-							(Map<Integer, Integer>) features
-							.streetEntry().get(sStat));
-				break;
-			case doubleMap:
-				Object temp2 = features.streetEntry().get(sStat); 
-				if (temp2 != null && temp2 instanceof Map<?, ?>)
-					stat = new Stat<Object>(sStat,
-							(Map<Integer, Double>) features
-							.streetEntry().get(sStat));
-				break;
-			default:
-				break;
 			}
-			if (stat != null)
-				stats.put(stat.getKey(), stat);
 		}
 		
 		for (BStat bStat: BStat.values()) {

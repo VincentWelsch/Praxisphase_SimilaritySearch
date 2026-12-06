@@ -61,7 +61,8 @@ public record Way(String id, Type type, UserBoundingBox bounds,
 		for (Tag tag: tags) {
 			if (tag.match("highway") || tag.match("path"))
 				return Type.street;
-			if (tag.match("building")) return Type.building;
+			if (tag.match("building") && !tag.getValue()
+					.contentEquals("no")) return Type.building;
 			if (tag.match("landuse")) return Type.landuse;
 			if (tag.match("natural")) return Type.natural;
 		}
