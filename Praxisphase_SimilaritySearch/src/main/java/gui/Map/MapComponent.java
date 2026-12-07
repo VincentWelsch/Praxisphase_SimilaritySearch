@@ -79,34 +79,24 @@ public class MapComponent {
 	}
 	
 	public static void toggleGrid() {
-		if (gridLayer != null) {
-			try {
-				if (!hideGridLayer) { // Hide
-					map.removeLayer(gridLayer);
-					map.removeLayer(selectedTile);
-					hideGridLayer = true;
-				} else { // Reveal
-					toggleHighlights();
-					map.addLayer(gridLayer);
-					map.addLayer(selectedTile);
-					hideGridLayer = false;
-					toggleHighlights(); // Draw on top
-				}
-			} catch (Exception e) {}
+		hideGridLayer = !hideGridLayer;
+		if (hideGridLayer && gridLayer != null) {
+			map.removeLayer(gridLayer);
+			map.removeLayer(selectedTile);
+		} else if (!hideGridLayer && gridLayer != null) {
+			toggleHighlights();
+			map.addLayer(gridLayer);
+			map.addLayer(selectedTile);
+			toggleHighlights(); // Draw on top
 		}
 	}
 	
 	public static void toggleHighlights() {
-		if (highlights != null) {
-			try {
-				if (!hideHighlights) { // Hide
-					map.removeLayer(highlights);
-					hideHighlights = true;
-				} else { // Reveal
-					map.addLayer(highlights);
-					hideHighlights = false;
-				}
-			} catch (Exception e) {}
+		hideHighlights = !hideHighlights;
+		if (hideHighlights && highlights != null) {
+			map.removeLayer(highlights);
+		} else if (!hideHighlights && highlights != null) {
+			map.addLayer(highlights);
 		}
 	}
 	
