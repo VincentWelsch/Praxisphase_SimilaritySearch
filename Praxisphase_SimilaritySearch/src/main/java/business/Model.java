@@ -146,7 +146,7 @@ public class Model {
 			.mapPointsFromTile(
 					currGrid.tiles[x][y]),
 					Color.BLUE, 1,
-					Color.rgb(0, 0, 50, 0.5));
+					Color.rgb(0, 0, 50, 0.2));
 	}
 	
 	public void selectEntry(IndexEntry entry) {
@@ -202,40 +202,38 @@ public class Model {
 				+ "Missing index.");
 		double min = Double.NaN;
 		double max = Double.NaN;
+		double value;
 		
-		Stat<Object> stat = null;
-		
-		// Begin with first entry
-		if (currEntry.consolidated != null) {
-			stat = currIndex.entries[0][0]
-					.consolidated.stats().get(statKey);
-		} else {
-			stat = currIndex.entries[0][0].stats.get(statKey);
-		}
-		
-		if (stat == null) return null;
-		
-		if (stat.getStatType() == StatType.intType) {
-			min = (double)(int) stat.getValue();
-			max = min;
-		} else if (stat.getStatType() == StatType.doubleType) {
-			min = (double) stat.getValue();
-			max = min;
-		}
+		Map<String, Stat<Object>> stats; Stat<Object> stat;
+		boolean useConsolidated = (currEntry.consolidated != null);
 		
 		// Loop through index
 		for (int i = 0; i < currIndex.entries.length; i++) {
 			for (int j = 0; j < currIndex.entries[0].length; j++) {
+				stats = !useConsolidated ? currIndex.entries[i][j].stats :
+					currIndex.entries[i][j].consolidated.stats();
+				if (!stats.containsKey(statKey)) continue;
+				stat = stats.get(statKey);
+				
 				if (stat.getStatType() == StatType.intType) {
-					min = Math.min(min, (double)(int) stat.getValue());
-					max = Math.max(max, (double)(int) stat.getValue());
+					value = (double)(int) stat.getValue();
 				} else if (stat.getStatType() == StatType.doubleType) {
-					min = Math.min(min, (double) stat.getValue());
-					max = Math.max(max, (double) stat.getValue());
+					value = (double) stat.getValue();
+				} else {
+					continue;
+				}
+				
+				if (value == -1.0 || !Double.isFinite(value)) continue;
+				if (!Double.isFinite(min)) {
+					min = value; max = value;
+				} else {
+					min = Math.min(min, value);
+					max = Math.max(max, value);
 				}
 			}
 		}
 		
+		if (!Double.isFinite(min)) return null;
 		return new double[] {min, max};
 	}
 	
@@ -264,99 +262,120 @@ public class Model {
 		
 		Map<String, Stat<Object>> stats;
 		Map<String, Stat<Object>> currEntryStats;
+		boolean useConsolidated;
 		
-		if (currEntry.consolidated != null) {
-			currEntryStats = currEntry.consolidated.stats();
-		} else {
-			currEntryStats = currEntry.stats;
-		}
-		
-		List<Pair<IndexEntry, Double>> distances = new ArrayList<>();
+		Stat<Object> stat;
 		Map<String, Double[]> minMax = new HashMap<>();
-		int currEntryKeyCount = currEntryStats.keySet().size();
-		int missingKeysCount;
-		double dist; double weightP; double diff;
-		int weightsTotal = 0;
+		double min; double max; double value; double normValue;
 		
+		double weightP; int weightsTotal = 0;
 		for (Integer weight: weights.values()) weightsTotal += weight;
 		
+		int missingKeysCount;
+		
+		Map<String, Double> normCurrEntryStats = new HashMap<>();
+		List<Pair<IndexEntry, Double>> distances = new ArrayList<>();
+		double dist; double diff;
+		
+		// Get currEntryStats
+		useConsolidated = (currEntry.consolidated != null);
+		currEntryStats = !useConsolidated ?
+				currEntry.stats :
+					currEntry.consolidated.stats();
+		
+		// Get min and max of each key
+		weightloop:
+		for (String key: weights.keySet()) {
+			double[] mm = findMinMax(key);
+			if (mm == null || !Double.isFinite(mm[0]))
+				continue weightloop;
+			minMax.put(key, new Double[] {mm[0], mm[1]});
+		}
+		
 		switch (strategy) {
-		case DEFAULT: // Per row
-			weightloop:
-			for (String key: weights.keySet()) {
-				double[] mm = findMinMax(key);
-				if (mm == null || !Double.isFinite(mm[0]))
-					continue weightloop;
-				minMax.put(key, new Double[] {mm[0], mm[1]});
+		case DEFAULT:
+			currentryloop: // Get reference score
+			for (String key: currEntryStats.keySet()) {
+				stat = currEntryStats.get(key);
+				if (!minMax.containsKey(key)) continue;
+				min = minMax.get(key)[0];
+				max = minMax.get(key)[1];
+				switch(stat.getStatType()) {
+				case intType:
+					value = (double)(int) stat.getValue();
+					break;
+				case doubleType:
+					value = (double) stat.getValue();
+					break;
+				default:
+					continue currentryloop;
+				}
+				if (value != -1 || Double.isFinite(value))
+					normCurrEntryStats.put(key, min == max ?
+							1.0 : (value - min) / (max - min));
 			}
 			
-			entryloop:
+			// Get individual scores
 			for (int y = 0; y < indexRows; y++) {
+				entryloop:
 				for (int x = 0; x < indexCols; x++) {
-					if (x == currEntryXY[0] && y == currEntryXY[1])
+					if (x == currEntryXY[0] && y == currEntryXY[1]) {
 						distances.add(new Pair<IndexEntry, Double>(
 								currEntry, 0.0));
+						continue;
+					}
 					
 					missingKeysCount = 0;
 					dist = 0.0;
 					IndexEntry entry = currIndex.entries[x][y];
-					if (entry.consolidated != null) {
-						stats = entry.consolidated.stats();
-					} else {
-						stats = entry.stats;
-					}
+					stats = !useConsolidated ?
+							entry.stats : entry.consolidated.stats();
 					
 					weightloop:
-					for (String key: weights.keySet()) {
-						weightP = (double) weights.get(key) / (double) weightsTotal;
-						diff = 0.0;
-						
-						// Gower's distance for keys not in entry
+					for (String key: minMax.keySet()) {
+						// Zero padding (assumes that data is complete and missing means 0)
 						if (!stats.containsKey(key)) {
 							if (currEntryStats.containsKey(key))
 								missingKeysCount++;
 							continue weightloop;
 						}
 						
-						Stat<Object> stat = stats.get(key);
+						weightP = (double) weights.get(key) / (double) weightsTotal;
+						min = minMax.get(key)[0];
+						max = minMax.get(key)[1];
+						diff = 0.0;
+						
+						stat = stats.get(key);
+						
 						switch(stat.getStatType()) {
 						case intType:
-							if ((int) stat.getValue() == -1) {
-								if (currEntryStats.containsKey(key))
-									missingKeysCount++;
-								continue weightloop;
-							}
-							
-							diff = currEntryStats.containsKey(key) ?
-									(double)(int) stat.getValue()
-									- (double)(int) currEntryStats.get(key).getValue() :
-										(double)(int) stat.getValue();
-							// Note: Zero padding for currEntry. Mostly affects landuse.
-							dist += weightP * (diff * diff);
+							value = (double)(int) stat.getValue();
 							break;
 						case doubleType:
-							if (!Double.isFinite((double) stat.getValue())) {
-								if (currEntryStats.containsKey(key))
-									missingKeysCount++;
-								continue weightloop;
-							}
-							
-							diff = currEntryStats.containsKey(key) ?
-									(double) stat.getValue()
-									- (double) currEntryStats.get(key).getValue() :
-										(double) stat.getValue();
-							// Note: Zero padding for currEntry. Mostly affects landuse.
-							dist += weightP * (diff * diff);
+							value = (double) stat.getValue();
 							break;
 						default:
-							break;
+							continue weightloop;
 						}
+						
+						if (value == -1 || !Double.isFinite(value)) {
+							if (currEntryStats.containsKey(key))
+								missingKeysCount++;
+							continue weightloop;
+						}
+						
+						normValue = (value - min) / (max - min);
+						diff = normCurrEntryStats.containsKey(key) ?
+								normValue - normCurrEntryStats.get(key) :
+									normValue - 0.0; // Zero padding
+						dist += weightP * (diff * diff);
 					}
 					
-					dist *= currEntryKeyCount / (currEntryKeyCount - missingKeysCount); // Gower's
-					distances.add(new Pair<IndexEntry, Double>(entry,
-							Math.sqrt(dist)));
-					System.out.println(entry.id + " " + dist); // DEBUG
+					dist = Math.sqrt(dist);
+					distances.add(new Pair<IndexEntry, Double>(entry, dist));
+					System.out.println(String.format(
+							"dist curr to %s:\t%.4f (missing %d keys)",
+							entry.id, dist, missingKeysCount)); // DEBUG
 				}
 			}
 			Collections.sort(distances, (a, b)

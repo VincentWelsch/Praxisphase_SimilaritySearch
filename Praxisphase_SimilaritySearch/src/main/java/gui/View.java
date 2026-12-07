@@ -812,7 +812,7 @@ public class View {
 					try {
 						MapComponent.addHighlight(MapComponent.mapPointsFromTile(
 								model.getGrid().tiles[xy[0]][xy[1]]),
-								Color.PURPLE, 1.0, Color.rgb(50, 0, 50, 0.5));
+								Color.PURPLE, 1.0, Color.rgb(50, 0, 50, 0.2));
 					} catch (Exception e) {}
 				}
 				
