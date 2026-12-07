@@ -387,6 +387,8 @@ public class View {
 						model.newIndex(model.getGrid(),
 								placesList.getText(),
 								networkType.getValue());
+						DialogUtils.getInfoAlert("New index",
+								"Done.").show();
 					} catch (Exception e) {
 						e.printStackTrace();
 						DialogUtils.getErrorAlert(
@@ -406,6 +408,8 @@ public class View {
 						MapComponent.clearHighlights();
 						model.newOverlapIndex(model.getGrid(),
 								placesList.getText(), networkType.getValue());
+						DialogUtils.getInfoAlert("New overlap index",
+								"Done.").show();
 					} catch (Exception e) {
 						DialogUtils.getErrorAlert(
 								"New overlap index", e.getMessage()).show();

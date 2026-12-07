@@ -146,20 +146,24 @@ public class Landuse {
 			}
 			
 			// Area
-			Polygon poly = CRSUtils.nodesToPolygon(clip(tile, way));
-			if (poly.isEmpty()) continue wayloop;
-			double area = poly.getArea();
-			if (area <= 0) continue wayloop;
-			
-			if (!landuseMap.containsKey(landuse))
-				landuseMap.put(landuse, new LanduseEntry(landuse));
-			LanduseEntry currEntry = landuseMap.get(landuse);
-			
-			currEntry.addPolygon(poly);
-			currEntry.addArea(area);
-			// Note: Polygon could be used to calculate area ad hoc
-			// However, this would inefficient for sorting
-			landuseTotal += area;
+			try {
+				Polygon poly = CRSUtils.nodesToPolygon(clip(tile, way));
+				if (poly.isEmpty()) continue wayloop;
+				double area = poly.getArea();
+				if (area <= 0) continue wayloop;
+				
+				if (!landuseMap.containsKey(landuse))
+					landuseMap.put(landuse, new LanduseEntry(landuse));
+				LanduseEntry currEntry = landuseMap.get(landuse);
+				
+				currEntry.addPolygon(poly);
+				currEntry.addArea(area);
+				// Note: Polygon could be used to calculate area ad hoc
+				// However, this would inefficient for sorting
+				landuseTotal += area;
+			} catch(Exception e) {
+				e.printStackTrace();
+			}
 		}
 
 		// Landuse share

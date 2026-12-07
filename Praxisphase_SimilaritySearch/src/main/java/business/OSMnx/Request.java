@@ -82,8 +82,8 @@ public class Request {
 		HttpResponse<String> response;
 		response = future.get();
 		
-		System.out.println(response.body()); // DEBUG
-		System.out.println(response.statusCode()); // DEBUG
+		// System.out.println(response.body()); // DEBUG
+		// System.out.print("\r" + response.statusCode()); // DEBUG
 		if (response.statusCode() != 200) return null;
 		return Parser.parseStats(response.body());
 	}

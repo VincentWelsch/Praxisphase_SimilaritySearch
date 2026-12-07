@@ -94,12 +94,23 @@ public class Index implements Serializable {
 		this.entries = new IndexEntry[xCount][yCount];
 		this.subRecs = new FeatureRecord[xCount+1][yCount+1];
 		
+		int tracker = 0;
+		int trackerTarget = (xCount+1) * (yCount+1);
+		
 		// Fill subRecs
-		if (overlap)
-			for (int i = 0; i < xCount+1; i++)
-				for (int j = 0; j < yCount+1; j++)
+		if (overlap) {
+			for (int i = 0; i < xCount+1; i++) {
+				for (int j = 0; j < yCount+1; j++) {
 					this.subRecs[i][j] = IndexEntry.getFeatures(
 							grid.subTiles[i][j], places, networkType);
+					System.out.println("" + ++tracker + "/" + trackerTarget);
+				}
+			}
+			System.out.println("\nDone with overlap.");
+		}
+		
+		tracker = 0;
+		trackerTarget = xCount * yCount;
 		
 		// Fill entries
 		for (int i = 0; i < xCount; i++) {
@@ -120,7 +131,9 @@ public class Index implements Serializable {
 							grid.tiles[i][j],
 							places, networkType);
 				}
+				System.out.print("" + ++tracker + "/" + trackerTarget);
 			}
 		}
+		System.out.println("\nDone with entries.");
 	}
 }

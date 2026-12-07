@@ -263,7 +263,7 @@ public class IndexEntry implements Serializable {
 	}
 	
 	private static void log(String s) {
-		System.out.println(s); // TODO: File output instead?
+		// System.out.println(s); // TODO: File output instead?
 	}
 	
 	/**
@@ -379,8 +379,18 @@ public class IndexEntry implements Serializable {
 		keyloop:
 		for (String currKey: keyMap.keySet()) { // May contain keys not in main entry
 			inMain = stats.containsKey(currKey);
-			if (inMain) stat = stats.get(currKey);
+
+			// Find stat type
+			stat = null;
+			if (inMain) {
+				stat = stats.get(currKey);
+			} else {
+				for (Map<String, Stat<Object>> subEntry: subEntries)
+					if (subEntry.containsKey(currKey))
+						stat = subEntry.get(currKey);
+			}
 			added = 0;
+			if (stat == null) continue;
 			
 			switch(stat.getStatType()) {
 			case intType:
