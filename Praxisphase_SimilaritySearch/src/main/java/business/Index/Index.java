@@ -131,7 +131,7 @@ public class Index implements Serializable {
 							grid.tiles[i][j],
 							places, networkType);
 				}
-				System.out.print("" + ++tracker + "/" + trackerTarget);
+				System.out.println("" + ++tracker + "/" + trackerTarget);
 			}
 		}
 		System.out.println("\nDone with entries.");

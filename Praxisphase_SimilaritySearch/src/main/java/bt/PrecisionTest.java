@@ -72,7 +72,7 @@ public class PrecisionTest {
 			System.out.println("utmToGeoBBox height: " + utmToGeoBBox.getHeightInMeters());
 			
 			// Tables
-			System.out.println("\nOriginal Geo point:\t" + geoPos);
+			/*System.out.println("\nOriginal Geo point:\t" + geoPos);
 			System.out.println("Original UTM point:\t" + utmPos);
 			
 			System.out.println("\ngeoBBox");
@@ -105,7 +105,34 @@ public class PrecisionTest {
 					+ utmToGeoBBox.getCenterX() + "\t" + utmToGeoBBox.getMaxX());
 			System.out.println("minY\t\t\tcenterY\t\t\tmaxY");
 			System.out.println("" + utmToGeoBBox.getMinY() + "\t"
-					+ utmToGeoBBox.getCenterY() + "\t" + utmToGeoBBox.getMaxY());
+					+ utmToGeoBBox.getCenterY() + "\t" + utmToGeoBBox.getMaxY());*/
+			
+			// Center diff
+			System.out.println("\nOriginal Geo point:\t"
+						+ geoPos.x + "\t\t" + geoPos.y);
+			System.out.println("Center of geoBBox:\t"
+						+ geoBBox.getCenterX() + "\t\t" + geoBBox.getCenterY());
+			System.out.println(String.format("\t\terr:\t%.8f\t\t%.8f",
+						geoPos.x - geoBBox.getCenterX(),
+						geoPos.y - geoBBox.getCenterY()));
+			System.out.println("Center of utmToGeoBBox:\t"
+					+ utmToGeoBBox.getCenterX() + "\t" + utmToGeoBBox.getCenterY());
+			System.out.println(String.format("\t\terr:\t%.8f\t\t%.8f",
+					geoPos.x - utmToGeoBBox.getCenterX(),
+					geoPos.y - utmToGeoBBox.getCenterY()));
+			
+			System.out.println("\nOriginal UTM point:\t"
+						+ utmPos.x + "\t" + utmPos.y);
+			System.out.println("Center of utmBBox:\t"
+					+ utmBBox.getCenterX() + "\t" + utmBBox.getCenterY());
+			System.out.println(String.format("\t\terr:\t%.6f\t\t%.6f",
+					utmPos.x - utmBBox.getCenterX(),
+					utmPos.y - utmBBox.getCenterY()));
+			System.out.println("Center of geoToUtmBBox:\t"
+					+ geoToUtmBBox.getCenterX() + "\t" + geoToUtmBBox.getCenterY());
+			System.out.println(String.format("\t\terr:\t%.6f\t\t%.6f",
+					utmPos.x - geoToUtmBBox.getCenterX(),
+					utmPos.y - geoToUtmBBox.getCenterY()));
 		} catch (Exception e) {
 			e.printStackTrace();
 		}
@@ -114,14 +141,15 @@ public class PrecisionTest {
 	public static void main(String[] args) {
 		System.setProperty("org.geotools.referencing.forceXY", "true");
 		
-		System.out.println("--- conversionFromUtmTest() ---");
+		/*System.out.println("--- conversionFromUtmTest() ---");
 		conversionFromUtmTest(1_000.0, 1_000.0);
 		System.out.println("--- conversionFromUtmTest() ---");
-		conversionFromUtmTest(380_000.0, 5_700_000.0);
+		conversionFromUtmTest(380_000.0, 5_700_000.0);*/
 		
-		/*System.out.println("--- boundingBoxFromMetersTest() ---");
-		boundingBoxFromMetersTest();*/
+		System.out.println("--- boundingBoxFromMetersTest() ---");
+		boundingBoxFromMetersTest();
 		
+		/*
 		try {
 			System.out.println(CRSUtils.utmToGeo(new Position2D(CRSUtils.defaultUtm.crs,
 					359934.2603115749, 5672643.812101218)));
@@ -131,6 +159,7 @@ public class PrecisionTest {
 			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
+		*/
 	}
 
 }
